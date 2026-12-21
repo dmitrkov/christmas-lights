@@ -3,9 +3,23 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.3] - 2026-12-21
+
+First public release. The firmware is the same as in 0.0.2: `fw_version` stays 0.0.2.
+
+### Fixed
+
+- `secrets.yaml.example`: a missing space after a colon broke the YAML, so `esphome config` failed with the
+  template.
+
+### Changed
+
+- Documentation and comments: credits and source mentions link only to GitHub; the author's contacts and links to
+  third-party sites are removed from the header comments of the verbatim notamesh 4.3 copies.
+
 ## [0.0.2] - 2026-12-20
 
-First public release.
+First release.
 
 ### Added
 
