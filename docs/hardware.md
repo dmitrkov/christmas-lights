@@ -14,7 +14,7 @@ the same as FastLED `WS2811` in the original).
 | WS2811 12 mm bullet pixel nodes, **12 V**, 50 pcs per set, xConnect pigtail | 12 V garland | [AliExpress](https://www.aliexpress.com/item/32968306780.html) |
 | AO3400A N-channel MOSFET, SOT-23 (marking "A09T") | 3.3 V → 5 V level shifter | any |
 | Resistor 470 Ohm (330 Ohm if the rising edge is too slow) | level shifter pull-up to 5 V | any |
-| DD4012SA buck converter module, 5 V output | 5 V for the board and the pull-up | any |
+| DD4012SA buck converter module, 5 V output (input 6.5–40 V for 5 V out, ~1 A) | 5 V for the board and the pull-up | [AliExpress](https://www.aliexpress.com/item/1005005978269296.html) |
 | PSU 12 V / 3 A, or 5 V / 3 A (raised to 6.76 V, see below) | garland power | any |
 
 The level shifter schematic is [level-shifter.svg](level-shifter.svg). The listings were checked on 2026-12-21;
@@ -87,8 +87,9 @@ worked like this with an Arduino Nano: its VIN has a regulator, and its logic is
 
   The board ground is common with the garland PSU minus.
 
-  **Used on the bench: a DD4012SA module**, 5V jumper. According to seller descriptions (no official MICRONE
-  datasheet was found), the 5 V version takes 6.5–40 V in and about 1 A. Wiring: Vi to PSU plus, Gnd to PSU minus
+  **Used on the bench: a DD4012SA module** ([AliExpress](https://www.aliexpress.com/item/1005005978269296.html)), 5V
+  jumper. According to seller descriptions (no official MICRONE datasheet was found), the 5 V version takes
+  6.5–40 V in and about 1 A. Wiring: Vi to PSU plus, Gnd to PSU minus
   and board GND, Vo to the board 5V pin. The margin above the minimum is only 0.26 V, so take the input directly from
   the PSU terminals, not from the far end of the garland. The same module can power an SN74AHCT1G125 and the first
   pixel at 5 V. If the input drops below 6.5 V, the output drops a little, but the C3 board regulator still gives
