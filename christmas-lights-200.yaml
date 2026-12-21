@@ -1,0 +1,27 @@
+# "Garland 200": 12 V pixels, 200 pcs, PSU 12 V / 3 A. Same hardware as the tree: DIN goes through the AO3400A level
+# shifter, 470 Ohm pull-up to 5 V only (docs/level-shifter.svg); the C3 board is powered from a DD4012SA 5 V buck
+# converter, not from 12 V.
+substitutions:
+  device_name: christmas-lights-200
+  friendly_name: "Garland 200"
+  fw_version: "0.0.2"
+  led_pin: GPIO10
+  max_leds: "300"
+  default_num_leds: "200"
+  channel_colors: RGB      # checked: red / green / blue are correct
+  # Current model: measured with a DC clamp meter on this garland, 12 V, 30 % brightness: all off 0.24 A, red
+  # 0.86 A, green 0.85 A, blue 0.85 A -> (current - 0.24 A) / 0.30 / 200. White at 30 % is 1.44 A instead of 2.08 A
+  # by the sum of channels: the model overestimates mixed colors, so it errs on the safe side.
+  ma_per_led_red: "10.3"
+  ma_per_led_green: "10.2"
+  ma_per_led_blue: "10.2"
+  idle_ma_per_led: "1.2"
+  max_current_ma: "3000"
+
+packages:
+  garland: !include garland.yaml
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_tree_200

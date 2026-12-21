@@ -1,0 +1,64 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[SemVer](https://semver.org/).
+
+## [0.0.2] - 2026-12-20
+
+First public release.
+
+### Added
+
+- Port of the notamesh 4.3 effects in `components/notamesh`: 42 effects, running fire (30 distinct), 25 palettes
+  (the original flag palette is replaced with the flag of Ukraine), glitter, background and candle overlays, effect
+  names for HA.
+- The `Engine`: demo modes 1–4, smooth transition with sparks, palette auto-cycling or a fixed palette, direction
+  change, black start, garland length changed live. The frames match the 4.3 reference in the demo scenarios
+  (100/150/200/300 pixels), except deviation D5.
+- The ESPHome `notamesh` component (the "Demo" light effect and 72 single effects), the shared package
+  `garland.yaml`, configs for an ESP32-C3 Super Mini with `i2s_clockless_led_strip`, a current limit and
+  `gamma_correct: 1.0`.
+- HA entities: demo mode, "My effects", running fire in demo, timings (demo, transition, direction, palette), smooth
+  transition, transition effect, palette (Auto + 25), glitter, background, candles, number of LEDs, power-on
+  behavior; sensors for the current effect, palette and firmware version. One script, `apply_settings`, applies the
+  settings (also after the restore at boot) and logs one "Settings: …" line.
+- Configs: `christmas-lights.yaml` (12 V, 200), `christmas-lights-200.yaml` (12 V, 200, measured current model),
+  `christmas-lights-tree-150.yaml` (5 V, 150, measured current model), `christmas-lights-bench.yaml` (bench).
+- Vendored FastLED 3.2.1 math in `components/notamesh/fl_*` and host tests (`tests/host`, CMake + CTest).
+- Reference run of notamesh 4.3 on the PC (`tests/reference`): verbatim effects, an adapted `_main.ino`, frame
+  comparison byte for byte.
+- `docs/hardware.md`: wiring, level shifter on an AO3400A (`docs/level-shifter.svg`), current calibration of two
+  garlands.
+
+### Tested on hardware
+
+- 10 minutes of demo without errors or reboots; RGB colors; restore after a power loss in all three power-on modes;
+  control from HA, including brightness.
+
+### Deliberate deviations from notamesh 4.3
+
+Numbered as during development. D1 (a palette auto-cycling fix) was dropped: notamesh 4.3 already fixes it.
+
+- **D2**: a `loop()` iteration every 10 ms (`delay(10)` of 4.3; the time of `show()` is not modeled): glitter,
+  background and candles fire at this rate.
+- **D3**: buffer limits: the number of pixels from HA is limited to 10…300, the tail past the limit is black.
+- **D4**: the `my_Flag` palette is replaced with the flag of Ukraine; the bottom of the flag
+  (yellow) is at the controller end.
+- **D5**: an effect selected in the middle of a smooth transition is initialized (in the original it kept the
+  parameters of the previous one).
+- **D6**: a new transition in the middle of the previous one completes it first: if the demo time is shorter than
+  the transition, the effects still change (in the original part of the garland showed the first effect forever).
+- **D7**: the sequential demo goes to 0 right after the last effect (41 or 121). In the original there was an extra
+  number between them, and with running fire off it showed effect 42.
+- Black start only with smooth transition on (without it the original would leave the garland black). A fixed
+  palette from HA applies from the first frame. Selecting "Demo" again shows the current effect for the full time,
+  also after a long off period. The `millis()` wraparound after 49.7 days does not stop the animation.
+
+### Known limitations
+
+- `christmas-lights-tree-150.yaml`: the current ceiling is 1200 mA for now, until the overheating snubber resistor
+  in its modified PSU is replaced (`docs/hardware.md`).
+- `christmas-lights.yaml`: the 12 V current model is too low; calibrate it before the first flash.
+- Without Wi-Fi the board reboots every 15 minutes (the ESPHome default `wifi.reboot_timeout`).
+- Some C3 Super Mini boards have poor Wi-Fi (`output_power: 8.5dB` is the first thing to try).
+- `secrets.yaml.example` contains fake `example-…` placeholders: none of them must stay in the real secrets file.

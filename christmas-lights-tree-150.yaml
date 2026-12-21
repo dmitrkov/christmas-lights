@@ -1,0 +1,30 @@
+# Christmas tree: a 5 V "ball" pixel garland, 150 pixels, color order RGB; PSU 6.76 V / 3 A. The voltage is raised to
+# make up for the voltage drop at the last pixels. Values were checked on the bench. DIN goes through the AO3400A
+# level shifter (docs/level-shifter.svg); do not power the C3 board from 6.76 V (docs/hardware.md).
+substitutions:
+  device_name: christmas-lights-tree-150
+  friendly_name: "Garland tree 150"
+  fw_version: "0.0.2"
+  led_pin: GPIO10
+  max_leds: "300"
+  default_num_leds: "150"
+  channel_colors: RGB      # checked on the bench: red / green / blue are correct
+  # Current model: measured with a clamp meter on this garland, PSU 6.76 V: all off 0.15 A, red 1.12 A, green 1.44 A,
+  # blue 1.20 A -> (current - 0.15 A) / 150. The channels together draw less than their sum (white at 43 % is 1.22 A
+  # instead of 1.57 A): the model overestimates mixed colors, so it errs on the safe side.
+  ma_per_led_red: "6.5"
+  ma_per_led_green: "8.6"
+  ma_per_led_blue: "7.0"
+  idle_ma_per_led: "1"
+  # Temporarily 1200: in this PSU, adjusted from 5 V to 6.76 V, the 75 kOhm 0.5 W RCD snubber resistor heated up to
+  # ~170 °C on white (1.83 A) and to 120-130 °C in the demo. The model counts idle current for all 300 pixels, so the
+  # real garland current is about 1.05 A or less. Set 3000 again after the resistor is replaced with a 2 W one.
+  max_current_ma: "1200"
+
+packages:
+  garland: !include garland.yaml
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_tree_150

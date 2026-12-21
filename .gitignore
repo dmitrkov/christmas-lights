@@ -1,0 +1,34 @@
+# Local scratch files and build output of the tests
+.temp/
+
+# ESPHome build
+.esphome/
+*.bin
+*.elf
+*.map
+
+# Host tests
+tests/host/build/
+
+# Secrets: only secrets.yaml.example is in git
+secrets.yaml
+.env
+.env.local
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# IDE
+.vs/
+.vscode/*
+!.vscode/tasks.json
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

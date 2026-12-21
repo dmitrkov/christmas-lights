@@ -1,0 +1,25 @@
+# Gazebo garland: 12 V WS2811 pixels, 200 pcs, PSU 12 V / 3 A.
+substitutions:
+  device_name: christmas-lights
+  friendly_name: "Garland gazebo"
+  fw_version: "0.0.2"
+  led_pin: GPIO10
+  max_leds: "300"          # strip declared with headroom; the active length comes from HA (num_leds)
+  default_num_leds: "200"
+  channel_colors: RGB
+  # FastLED current model (5 V LEDs: 16/11/15 mA per channel, 1 mA per dark pixel), scaled to 12 V.
+  # This model is too low by 1.5-2.2 times for real 12 V pixels. Measure your pixels at 30 % brightness and replace
+  # these values before you turn on white or the demo at 100 %.
+  ma_per_led_red: "6.67"
+  ma_per_led_green: "4.58"
+  ma_per_led_blue: "6.25"
+  idle_ma_per_led: "0.42"
+  max_current_ma: "3000"
+
+packages:
+  garland: !include garland.yaml
+
+api:
+  reboot_timeout: 0s  # without HA, the garland keeps running and does not reboot
+  encryption:
+    key: !secret api_encryption_key

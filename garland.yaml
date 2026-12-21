@@ -1,0 +1,313 @@
+# Shared package of the notamesh 4.3 garland on an ESP32-C3 Super Mini. Values of a specific garland are in the
+# substitutions of its device config (christmas-lights.yaml, christmas-lights-bench.yaml, ...): name, color
+# order, current, length.
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    # After all entities and the light are restored, before the first effect frame.
+    - priority: -100
+      then:
+        - lambda: |-
+            auto &e = id(garland_engine).engine();
+            e.set_on_mode_change([](uint8_t m) { id(effect_now).publish_state(notamesh::mode_name(m)); });
+            e.set_on_palette_change([](uint8_t p) { id(palette_now).publish_state(notamesh::palette_name(p)); });
+        - script.execute: apply_settings
+        # "Power-on behavior": 0 start the demo, 1 restore the previous state (light state restored), 2 stay off.
+        - if:
+            condition:
+              lambda: 'return id(boot_policy).active_index().value_or(0) == 0;'
+            then:
+              - light.turn_on:
+                  id: garland
+                  effect: "Demo"  # effect and transition_length are mutually exclusive in light.turn_on
+        - if:
+            condition:
+              lambda: 'return id(boot_policy).active_index().value_or(0) == 2;'
+            then:
+              - light.turn_off:
+                  id: garland
+                  transition_length: 0s
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  level: DEBUG
+
+ota:
+  - platform: esphome
+    password: !secret ota_password_christmas_lights
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret fallback_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [notamesh]
+
+notamesh:
+  id: garland_engine
+
+light:
+  - platform: i2s_clockless_led_strip
+    id: garland
+    name: "Garland"
+    pin: ${led_pin}
+    num_leds: ${max_leds}
+    channel_colors: ${channel_colors}
+    gamma_correct: 1.0  # FastLED has no gamma; the default 2.8 would change the colors and brightness of effects
+    restore_state: all
+    initial_state:
+      state: ON
+      effect: "Demo"
+    resume_effect: true
+    power_estimation:
+      ma_per_led_red: ${ma_per_led_red}
+      ma_per_led_green: ${ma_per_led_green}
+      ma_per_led_blue: ${ma_per_led_blue}
+      idle_ma_per_led: ${idle_ma_per_led}
+      max_current_ma: ${max_current_ma}
+    effects: !include garland-effects.yaml
+
+# ---------------- Settings from HA ----------------
+# Every change (and the restore after boot) runs apply_settings: the one place where entity state goes into the
+# engine.
+
+script:
+  - id: apply_settings
+    mode: queued
+    then:
+      - lambda: |-
+          auto &e = id(garland_engine).engine();
+          // Skip a number that is not restored yet (NaN): the engine has the same defaults as initial_value.
+          auto with = [](number::Number *n, auto set) { if (!std::isnan(n->state)) set(n->state); };
+          if (id(demo_mode).active_index().has_value())
+            e.set_demo_mode(static_cast<notamesh::DemoMode>(*id(demo_mode).active_index() + 1));
+          e.set_running_fire_in_demo(id(run_fire).state);
+          std::string rejected;
+          e.set_my_modes(notamesh::parse_my_modes(id(my_modes).state, &rejected));
+          if (!rejected.empty()) ESP_LOGW("notamesh", "My effects: rejected %s", rejected.c_str());
+          with(id(t_demo), [&](float v) { e.set_demo_time_s(v); });
+          e.set_change_on(id(change_on).state);
+          if (id(spark).active_index().has_value())
+            e.set_change_spark(static_cast<notamesh::Spark>(*id(spark).active_index()));
+          with(id(t_change), [&](float v) { e.set_change_time_s(v); });
+          with(id(t_dir), [&](float v) { e.set_direct_time_s(v); });
+          with(id(t_palette), [&](float v) { e.set_palette_time_s(v); });
+          if (id(palette).active_index().has_value())
+            e.set_palette(static_cast<int16_t>(*id(palette).active_index()) - 1);
+          e.set_glitter(id(glitter).state);
+          if (id(bg).active_index().has_value())
+            e.set_background(static_cast<notamesh::Background>(*id(bg).active_index()));
+          e.set_candles(id(candle).state);
+          with(id(num_leds), [&](float v) { e.set_num_leds(v); });
+          auto opt = [](select::Select *s) { auto r = s->current_option(); return r.empty() ? "—" : r.c_str(); };
+          ESP_LOGI("notamesh", "Settings: demo %s, running fire %d, my [%s], demo %.0f s, transition %d '%s' %.0f s, "
+                   "direction %.0f s, palette '%s' / %.0f s, glitter %d, background '%s', candles %d, pixels %.0f",
+                   opt(id(demo_mode)), id(run_fire).state, id(my_modes).state.c_str(),
+                   id(t_demo).state, id(change_on).state, opt(id(spark)), id(t_change).state,
+                   id(t_dir).state, opt(id(palette)), id(t_palette).state, id(glitter).state,
+                   opt(id(bg)), id(candle).state, id(num_leds).state);
+
+select:
+  - platform: template
+    id: demo_mode
+    name: "Demo mode"
+    icon: mdi:play-box-multiple
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Sequential all", "Random all", "Sequential (my effects)", "Random (my effects)"]
+    initial_option: "Random all"
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: spark
+    name: "Transition effect"
+    icon: mdi:shimmer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["None", "Sparks", "Bright light", "Meteor", "Random"]
+    initial_option: "Random"
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: palette
+    name: "Palette"
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: !include garland-palettes.yaml
+    initial_option: "Auto"
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: bg
+    name: "Background"
+    icon: mdi:texture-box
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Off", "Blue", "Green", "Red"]
+    initial_option: "Blue"
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: boot_policy
+    name: "Power-on behavior"
+    icon: mdi:power-plug
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Start demo", "Restore previous", "Stay off"]
+    initial_option: "Start demo"
+
+switch:
+  - platform: template
+    id: run_fire
+    name: "Running fire in demo"
+    icon: mdi:fire
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on: { then: [script.execute: apply_settings] }
+    on_turn_off: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: change_on
+    name: "Smooth transition"
+    icon: mdi:transition
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on: { then: [script.execute: apply_settings] }
+    on_turn_off: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: glitter
+    name: "Glitter"
+    icon: mdi:star-four-points
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on: { then: [script.execute: apply_settings] }
+    on_turn_off: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: candle
+    name: "Candles"
+    icon: mdi:candle
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on: { then: [script.execute: apply_settings] }
+    on_turn_off: { then: [script.execute: apply_settings] }
+
+number:
+  - platform: template
+    id: t_demo
+    name: "Demo effect time"
+    icon: mdi:timer-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 3600
+    step: 1
+    initial_value: 120
+    unit_of_measurement: s
+    mode: box
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: t_change
+    name: "Transition time"
+    icon: mdi:timer-sand
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 7
+    unit_of_measurement: s
+    mode: box
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: t_dir
+    name: "Direction change time"
+    icon: mdi:swap-horizontal
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 600
+    step: 1
+    initial_value: 20
+    unit_of_measurement: s
+    mode: box
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: t_palette
+    name: "Palette change time"
+    icon: mdi:palette-swatch
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 600
+    step: 1
+    initial_value: 40
+    unit_of_measurement: s
+    mode: box
+    on_value: { then: [script.execute: apply_settings] }
+  - platform: template
+    id: num_leds
+    name: "Number of LEDs"
+    icon: mdi:led-strip-variant
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: ${max_leds}
+    step: 1
+    initial_value: ${default_num_leds}
+    mode: box
+    on_value: { then: [script.execute: apply_settings] }
+
+text:
+  - platform: template
+    id: my_modes
+    name: "My effects"
+    icon: mdi:format-list-numbered
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    mode: text
+    max_length: 255
+    initial_value: "0,1,2,4,5,9,10,11,14,16,17,18,19,21,22,28,30,32,34,36,37,38"
+    on_value: { then: [script.execute: apply_settings] }
+
+text_sensor:
+  - platform: template
+    id: effect_now
+    name: "Current effect"
+    icon: mdi:auto-fix
+    update_interval: never
+  - platform: template
+    id: palette_now
+    name: "Current palette"
+    icon: mdi:palette-outline
+    update_interval: never
+  - platform: template
+    id: fw
+    name: "Firmware version"
+    icon: mdi:tag-outline
+    entity_category: diagnostic
+    lambda: 'return {"${fw_version}"};'
+    update_interval: 1h

@@ -1,0 +1,21 @@
+# Runs the reference and the port runners with the same arguments and compares the snapshot files byte for byte.
+# Usage: cmake -DREF=<exe> -DPORT=<exe> -DOUT=<prefix> "-DARGS=--mode;0;--leds;200" -P compare.cmake
+foreach(var REF PORT OUT ARGS)
+  if(NOT DEFINED ${var})
+    message(FATAL_ERROR "compare.cmake: ${var} is not set")
+  endif()
+endforeach()
+
+execute_process(COMMAND ${REF} ${ARGS} --out ${OUT}.ref RESULT_VARIABLE ref_rc)
+if(NOT ref_rc EQUAL 0)
+  message(FATAL_ERROR "1 failed: ref_runner exited with code ${ref_rc}")
+endif()
+execute_process(COMMAND ${PORT} ${ARGS} --out ${OUT}.port RESULT_VARIABLE port_rc)
+if(NOT port_rc EQUAL 0)
+  message(FATAL_ERROR "1 failed: port_runner exited with code ${port_rc}")
+endif()
+execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files ${OUT}.ref ${OUT}.port RESULT_VARIABLE cmp_rc)
+if(NOT cmp_rc EQUAL 0)
+  message(FATAL_ERROR "1 failed: frames ${OUT}.ref and ${OUT}.port differ")
+endif()
+message(STATUS "1 passed: ${OUT}")
