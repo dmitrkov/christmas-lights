@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.4] - 2026-12-21
+
+The firmware is the same as in 0.0.2: `fw_version` stays 0.0.2.
+
+### Changed
+
+- `docs/hardware.md`: a link to the DD4012SA buck module that powers the board, in the parts list and in the power
+  section.
+
 ## [0.0.3] - 2026-12-21
 
 First public release. The firmware is the same as in 0.0.2: `fw_version` stays 0.0.2.
