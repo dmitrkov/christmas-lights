@@ -8,6 +8,7 @@ brightness, effects, demo modes, timings, palettes.
 - Demo modes: sequential or random, over all effects or over your own list ("My effects").
 - Smooth transitions between effects with a spark / bright light / meteor at the boundary.
 - 25 gradient palettes with automatic cycling or a fixed palette; glitter, background and candle overlays.
+- "Night light": five slow warm effects at low brightness, without flashes, with their own brightness setting.
 - Number of LEDs, timings and power-on behavior are set from HA and survive a reboot. No reflashing needed.
 - Works without HA: after power-on it starts the demo on its own.
 - The ported code is checked against the original byte for byte: host tests run the original 4.3 code and the port
@@ -58,7 +59,7 @@ does not install ESP-IDF.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
-| Garland | light | on/off, brightness, effect ("Demo" or a single effect) |
+| Garland | light | on/off, brightness, effect ("Demo", "Night light" or a single effect) |
 | Demo mode | select | Sequential all / Random all / Sequential (my effects) / Random (my effects) |
 | My effects | text | effect numbers for the "my effects" demo modes, for example `0,1,2,4,5,9` |
 | Running fire in demo | switch | add the running fire effects (42…121) to the demo |
@@ -68,7 +69,9 @@ does not install ESP-IDF.
 | Palette | select | Auto (cycling) or a fixed palette |
 | Glitter, Background, Candles | switch, select, switch | overlays |
 | Number of LEDs | number | active length of the garland |
-| Power-on behavior | select | Start demo / Restore previous / Stay off |
+| Night light brightness | number | 1–30 %, default 5; the brightness of the light does not affect the night light |
+| Night light: embers, breath, warm waves, fireflies, sunset | switch | the enabled effects take turns, 10 minutes each; if all are off, all are used |
+| Power-on behavior | select | Start demo / Restore previous / Stay off / Start night light |
 | Current effect, Current palette, Firmware version | text sensor | state |
 
 ## Host tests

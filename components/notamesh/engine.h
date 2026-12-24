@@ -95,6 +95,7 @@ class Engine {
   uint16_t transition_end() const { return state_.num_leds; }
   uint8_t effective_demo() const;
   void notify();
+  void republish();  // publish the names again, even the same ones: the sensors may show the night light
 
   State state_;
   bool started_ = false;

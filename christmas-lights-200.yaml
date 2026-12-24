@@ -4,7 +4,7 @@
 substitutions:
   device_name: christmas-lights-200
   friendly_name: "Garland 200"
-  fw_version: "0.0.2"
+  fw_version: "0.0.5"
   led_pin: GPIO10
   max_leds: "300"
   default_num_leds: "200"

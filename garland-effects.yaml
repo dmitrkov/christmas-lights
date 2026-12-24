@@ -2,6 +2,8 @@
 # Update: cmake --build .temp/build --target dump_effects && .temp/build/dump_effects garland-effects.yaml garland-palettes.yaml
 - notamesh_demo:
     name: "Demo"
+- notamesh_night:
+    name: "Night light"
 - notamesh_mode:
     name: "00 Blend wave"
     mode: 0

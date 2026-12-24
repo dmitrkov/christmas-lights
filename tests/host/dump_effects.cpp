@@ -23,6 +23,7 @@ int main(int argc, char **argv) {
   if (!f) return 2;
   std::fputs(kHeader, f);
   std::fprintf(f, "- notamesh_demo:\n    name: \"Demo\"\n");
+  std::fprintf(f, "- notamesh_night:\n    name: \"Night light\"\n");
   for (uint8_t mode : notamesh::ha_effect_modes())
     std::fprintf(f, "- notamesh_mode:\n    name: \"%s\"\n    mode: %d\n", notamesh::mode_name(mode), mode);
   std::fclose(f);

@@ -346,6 +346,29 @@ void test_start_demo_after_long_off() {  // after a long off period, the effect 
   CHECK(!r.e.in_transition());
 }
 
+// ----- night light: the engine is idle while the night light is on -----
+
+void test_resumes_after_pause_longer_than_half_millis_range() {  // over 24.8 days the signed time difference is negative
+  Rig r;
+  r.run_until(20000);
+  r.t = 20000 + 30u * 86400000u;
+  r.e.start_demo();
+  CHECK(r.e.tick(r.t));
+  CHECK(r.e.tick(r.t + kLoopPeriodMs));
+}
+
+void test_selecting_republishes_names() {  // the sensors showed the night light: publish the same effect again
+  Rig r;
+  r.run_until(20000);
+  int modes = 0, palettes = 0;
+  r.e.set_on_mode_change([&](uint8_t) { modes++; });
+  r.e.set_on_palette_change([&](uint8_t) { palettes++; });
+  r.e.start_demo();
+  CHECK(modes == 1 && palettes == 1);
+  r.e.select_mode(r.e.current_mode());
+  CHECK(modes == 2 && palettes == 2);
+}
+
 void test_mode_names() {
   CHECK(std::string(mode_name(0)).rfind("00 ", 0) == 0);
   CHECK(std::string(mode_name(41)).rfind("41 ", 0) == 0);
@@ -383,6 +406,8 @@ int main() {
   RUN(test_demo_shorter_than_change_completes);
   RUN(test_demo1_without_run_fire_stays_below_42);
   RUN(test_start_demo_after_long_off);
+  RUN(test_resumes_after_pause_longer_than_half_millis_range);
+  RUN(test_selecting_republishes_names);
   RUN(test_mode_names);
   return TEST_EXIT_CODE();
 }

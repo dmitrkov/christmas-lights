@@ -2,7 +2,7 @@
 substitutions:
   device_name: christmas-lights
   friendly_name: "Garland gazebo"
-  fw_version: "0.0.2"
+  fw_version: "0.0.5"
   led_pin: GPIO10
   max_leds: "300"          # strip declared with headroom; the active length comes from HA (num_leds)
   default_num_leds: "200"

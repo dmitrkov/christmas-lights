@@ -79,6 +79,11 @@ add_executable(engine_tests engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE notamesh_core)
 add_test(NAME engine_tests COMMAND engine_tests)
 
+# Night light.
+add_executable(night_tests night_tests.cpp)
+target_link_libraries(night_tests PRIVATE notamesh_core)
+add_test(NAME night_tests COMMAND night_tests)
+
 # Scenario comparisons with the reference: demo, smooth transition, transition effects, black start, overlays.
 set(MY_MODE "0,1,2,4,5,9,10,11,14,16,17,18,19,21,22,28,30,32,34,36,37,38")
 function(add_compare name ref)

@@ -6,6 +6,7 @@ light:
   - platform: ...
     effects:
       - notamesh_demo: { name: "Demo" }
+      - notamesh_night: { name: "Night light" }
       - notamesh_mode: { name: "17 Plasma 1", mode: 17 }
 """
 
@@ -26,6 +27,7 @@ notamesh_ns = cg.esphome_ns.namespace("notamesh_esp")
 NotameshComponent = notamesh_ns.class_("NotameshComponent", cg.Component)
 NotameshModeEffect = notamesh_ns.class_("NotameshModeEffect", AddressableLightEffect)
 NotameshDemoEffect = notamesh_ns.class_("NotameshDemoEffect", AddressableLightEffect)
+NotameshNightEffect = notamesh_ns.class_("NotameshNightEffect", AddressableLightEffect)
 
 CONFIG_SCHEMA = cv.Schema(
     {
@@ -65,6 +67,21 @@ async def notamesh_mode_effect_to_code(config, effect_id):
     },
 )
 async def notamesh_demo_effect_to_code(config, effect_id):
+    parent = await cg.get_variable(config[CONF_NOTAMESH_ID])
+    var = cg.new_Pvariable(effect_id, config[CONF_NAME])
+    cg.add(var.set_parent(parent))
+    return var
+
+
+@register_addressable_effect(
+    "notamesh_night",
+    NotameshNightEffect,
+    "Night light",
+    {
+        cv.GenerateID(CONF_NOTAMESH_ID): cv.use_id(NotameshComponent),
+    },
+)
+async def notamesh_night_effect_to_code(config, effect_id):
     parent = await cg.get_variable(config[CONF_NOTAMESH_ID])
     var = cg.new_Pvariable(effect_id, config[CONF_NAME])
     cg.add(var.set_parent(parent))

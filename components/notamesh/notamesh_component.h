@@ -4,6 +4,7 @@
 #include "esphome/core/component.h"
 
 #include "engine.h"
+#include "night.h"
 
 namespace esphome {
 namespace notamesh_esp {
@@ -16,8 +17,15 @@ class NotameshComponent : public Component {
   // The engine: settings setters, select_mode, start_demo (see engine.h).
   ::notamesh::Engine &engine() { return this->engine_; }
 
+  // Night light: set_enabled, set_brightness_pct (see night.h).
+  ::notamesh::NightLight &night() { return this->night_; }
+  bool night_active() const { return this->night_active_; }
+  void set_night_active(bool active) { this->night_active_ = active; }
+
  protected:
   ::notamesh::Engine engine_;
+  ::notamesh::NightLight night_;
+  bool night_active_{false};
 };
 
 }  // namespace notamesh_esp

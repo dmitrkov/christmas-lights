@@ -100,8 +100,12 @@ void Engine::begin(uint16_t max_leds, uint16_t seed, uint32_t now_ms) {
 // ---------------- loop() ----------------
 
 bool Engine::tick(uint32_t now_ms) {
-  // Compare via a signed difference: millis() wraps around after 49.7 days.
-  if (!started_ || static_cast<int32_t>(now_ms - next_iteration_ms_) < 0) return false;
+  if (!started_) return false;
+  // Compare via a signed difference: millis() wraps around after 49.7 days. The next iteration is at most one step
+  // ahead; if it is further, there were no frames for more than 24.8 days (light off or night light): start from now.
+  const int32_t ahead = static_cast<int32_t>(next_iteration_ms_ - now_ms);
+  if (ahead > static_cast<int32_t>(kLoopPeriodMs)) next_iteration_ms_ = now_ms;
+  else if (ahead > 0) return false;
   uint32_t pending = (now_ms - next_iteration_ms_) / kLoopPeriodMs + 1;
   if (pending > 10) next_iteration_ms_ = now_ms - 9 * kLoopPeriodMs;  // do not catch up after a long pause
   if (demo_reset_pending_) {  // start_demo(): the DEMO_TIME count starts from the first frame after the selection
@@ -280,7 +284,7 @@ void Engine::select_mode(uint8_t mode) {
     run_mode(state_, mode, true);
   }
   state_.pol_candle = random8(kCandleSpacing);
-  notify();
+  republish();
 }
 
 void Engine::start_demo() {
@@ -290,7 +294,7 @@ void Engine::start_demo() {
   }
   demorun_ = static_cast<uint8_t>(demo_mode_);
   demo_reset_pending_ = true;  // demo_time_ is set on the first frame in tick(): the light may have been off for a long time
-  notify();
+  republish();
 }
 
 void Engine::finish_transition(bool init) {
@@ -384,6 +388,12 @@ void Engine::notify() {
     reported_palette_ = pal;
     if (on_palette_change_) on_palette_change_(static_cast<uint8_t>(pal));
   }
+}
+
+void Engine::republish() {
+  reported_mode_ = -1;
+  reported_palette_ = -1;
+  notify();
 }
 
 }  // namespace notamesh

@@ -3,7 +3,7 @@
 substitutions:
   device_name: christmas-lights-bench
   friendly_name: "Garland bench"
-  fw_version: "0.0.2"
+  fw_version: "0.0.5"
   led_pin: GPIO10
   max_leds: "300"
   default_num_leds: "150"

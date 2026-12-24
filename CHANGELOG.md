@@ -3,6 +3,30 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.5] - 2026-12-24
+
+The firmware changes: `fw_version` is 0.0.5.
+
+### Added
+
+- Night light: the "Night light" light effect with five slow warm effects (embers, breath, warm waves, fireflies,
+  sunset), without flashes, with a crossfade between them. New entities: "Night light brightness" (1–30 %, default 5)
+  and five switches that select the effects. "Power-on behavior" has a new option, "Start night light"; the default
+  is still "Start demo".
+
+### Fixed
+
+- The demo froze if the garland had not shown it for more than 24.8 days (light off). It recovered only later or
+  after a reboot.
+
+### Notes
+
+- "Night light" is second in the effect list, so the stored effect numbers shift. With "Restore previous", the first
+  boot after the update can start the neighboring effect once.
+- Tested on two garlands (5 V and 12 V). All five effects were checked by eye at 5 % on the 5 V one. Not checked on
+  hardware: 1 % and 30 %, the look of the switch between "Demo" and "Night light", and "Start night light" after a
+  power loss.
+
 ## [0.0.4] - 2026-12-21
 
 The firmware is the same as in 0.0.2: `fw_version` stays 0.0.2.
