@@ -1,5 +1,5 @@
 # "Winter night" garland card for Home Assistant. Description and requirements: README.md in this folder.
-# Replace garland_200 with the entity prefix of your garland. Without the schedule, remove the last card (entities).
+# Replace garland_200 with the entity prefix of your garland. Without the schedule, remove the last card (the "Schedule" expander-card).
 type: vertical-stack
 cards:
 - type: custom:mushroom-template-card
@@ -43,6 +43,15 @@ cards:
 - type: custom:mushroom-chips-card
   alignment: center
   chips:
+  - type: template
+    entity: light.garland_200_garland
+    icon: mdi:power
+    content: '{{ ''Turn off'' if is_state(''light.garland_200_garland'', ''on'') else ''Turn on'' }}'
+    icon_color: '{{ ''#ffd54f'' if is_state(''light.garland_200_garland'', ''on'') else ''grey'' }}'
+    tap_action:
+      action: toggle
+    hold_action:
+      action: more-info
   - type: template
     entity: light.garland_200_garland
     icon: mdi:dice-multiple
@@ -144,115 +153,150 @@ cards:
         cycle: true
     hold_action:
       action: more-info
-- type: tile
-  entity: select.garland_200_palette
-  name: Palette
-  icon: mdi:palette
-  vertical: false
-  hide_state: true
-  features:
-  - type: select-options
-  features_position: inline
-  card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
-- type: tile
-  entity: select.garland_200_demo_mode
-  name: Demo order
-  icon: mdi:play-box-multiple
-  vertical: false
-  hide_state: true
-  features:
-  - type: select-options
-  features_position: inline
-  card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
-- type: tile
-  entity: number.garland_200_demo_effect_time
-  name: Demo effect, s
-  icon: mdi:timer-outline
-  vertical: false
-  hide_state: true
-  features:
-  - type: numeric-input
-    style: buttons
-  features_position: inline
-  card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
-- type: tile
-  entity: number.garland_200_night_light_brightness
-  name: Night light, %
-  icon: mdi:weather-night
-  vertical: false
-  hide_state: true
-  features:
-  - type: numeric-input
-    style: slider
-  features_position: inline
-  card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
-- type: custom:mushroom-chips-card
-  alignment: center
-  chips:
-  - type: template
-    entity: switch.garland_200_night_light_embers
-    icon: mdi:campfire
-    content: Embers
-    icon_color: '{{ ''#ff7043'' if is_state(''switch.garland_200_night_light_embers'', ''on'') else ''grey'' }}'
+- type: custom:expander-card
+  title-card:
+    type: custom:mushroom-template-card
+    icon: mdi:tune-variant
+    icon_color: '#90caf9'
+    primary: Settings
     tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-  - type: template
-    entity: switch.garland_200_night_light_breath
-    icon: mdi:weather-windy
-    content: Breath
-    icon_color: '{{ ''#ffb74d'' if is_state(''switch.garland_200_night_light_breath'', ''on'') else ''grey'' }}'
+      action: none
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  title-card-clickable: true
+  title-card-button-overlay: true
+  clear: true
+  padding: '0'
+  child-margin-top: 0.5em
+  expanded-gap: 0.5em
+  arrow-color: '#f5f7ff'
+  cards:
+  - type: tile
+    entity: select.garland_200_palette
+    name: Palette
+    icon: mdi:palette
+    vertical: false
+    hide_state: true
+    features:
+    - type: select-options
+    features_position: inline
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  - type: tile
+    entity: select.garland_200_demo_mode
+    name: Demo order
+    icon: mdi:play-box-multiple
+    vertical: false
+    hide_state: true
+    features:
+    - type: select-options
+    features_position: inline
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  - type: tile
+    entity: number.garland_200_demo_effect_time
+    name: Demo effect, s
+    icon: mdi:timer-outline
+    vertical: false
+    hide_state: true
+    features:
+    - type: numeric-input
+      style: buttons
+    features_position: inline
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  - type: tile
+    entity: number.garland_200_night_light_brightness
+    name: Night light, %
+    icon: mdi:weather-night
+    vertical: false
+    hide_state: true
+    features:
+    - type: numeric-input
+      style: slider
+    features_position: inline
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  - type: custom:mushroom-chips-card
+    alignment: center
+    chips:
+    - type: template
+      entity: switch.garland_200_night_light_embers
+      icon: mdi:campfire
+      content: Embers
+      icon_color: '{{ ''#ff7043'' if is_state(''switch.garland_200_night_light_embers'', ''on'') else ''grey'' }}'
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+    - type: template
+      entity: switch.garland_200_night_light_breath
+      icon: mdi:weather-windy
+      content: Breath
+      icon_color: '{{ ''#ffb74d'' if is_state(''switch.garland_200_night_light_breath'', ''on'') else ''grey'' }}'
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+    - type: template
+      entity: switch.garland_200_night_light_warm_waves
+      icon: mdi:waves
+      content: Waves
+      icon_color: '{{ ''#ffa94d'' if is_state(''switch.garland_200_night_light_warm_waves'', ''on'') else ''grey'' }}'
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+    - type: template
+      entity: switch.garland_200_night_light_fireflies
+      icon: mdi:creation
+      content: Fireflies
+      icon_color: '{{ ''#ffd54f'' if is_state(''switch.garland_200_night_light_fireflies'', ''on'') else ''grey'' }}'
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+    - type: template
+      entity: switch.garland_200_night_light_sunset
+      icon: mdi:weather-sunset
+      content: Sunset
+      icon_color: '{{ ''#ff8a65'' if is_state(''switch.garland_200_night_light_sunset'', ''on'') else ''grey'' }}'
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+- type: custom:expander-card
+  title-card:
+    type: custom:mushroom-template-card
+    icon: mdi:calendar-clock
+    icon_color: '#90caf9'
+    primary: Schedule
     tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-  - type: template
-    entity: switch.garland_200_night_light_warm_waves
-    icon: mdi:waves
-    content: Waves
-    icon_color: '{{ ''#ffa94d'' if is_state(''switch.garland_200_night_light_warm_waves'', ''on'') else ''grey'' }}'
-    tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-  - type: template
-    entity: switch.garland_200_night_light_fireflies
-    icon: mdi:creation
-    content: Fireflies
-    icon_color: '{{ ''#ffd54f'' if is_state(''switch.garland_200_night_light_fireflies'', ''on'') else ''grey'' }}'
-    tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-  - type: template
-    entity: switch.garland_200_night_light_sunset
-    icon: mdi:weather-sunset
-    content: Sunset
-    icon_color: '{{ ''#ff8a65'' if is_state(''switch.garland_200_night_light_sunset'', ''on'') else ''grey'' }}'
-    tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-- type: entities
-  title: Schedule
-  show_header_toggle: false
-  entities:
-  - entity: input_boolean.garland_auto_on
-    name: Auto on
-  - entity: input_datetime.garland_on_at
-    name: Turn on at
-  - entity: input_select.garland_on_mode
-    name: Mode
-  - entity: input_boolean.garland_auto_night
-    name: Auto night light
-  - entity: input_datetime.garland_night_from
-    name: Night light from
-  - entity: input_datetime.garland_off_at
-    name: Turn off at
-  card_mod:
-    style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+      action: none
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'
+  title-card-clickable: true
+  title-card-button-overlay: true
+  clear: true
+  padding: '0'
+  child-margin-top: 0.5em
+  expanded-gap: 0.5em
+  arrow-color: '#f5f7ff'
+  cards:
+  - type: entities
+    show_header_toggle: false
+    entities:
+    - entity: input_boolean.garland_auto_on
+      name: Auto on
+    - entity: input_datetime.garland_on_at
+      name: Turn on at
+    - entity: input_select.garland_on_mode
+      name: Mode
+    - entity: input_boolean.garland_auto_night
+      name: Auto night light
+    - entity: input_datetime.garland_night_from
+      name: Night light from
+    - entity: input_datetime.garland_off_at
+      name: Turn off at
+    card_mod:
+      style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'

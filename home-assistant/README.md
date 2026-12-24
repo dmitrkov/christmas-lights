@@ -12,8 +12,9 @@ A dashboard card and a schedule for a garland with the firmware from this reposi
 
 - Home Assistant; tested with 2026.12.
 - The garland added to HA through the ESPHome integration.
-- For the card: [Mushroom](https://github.com/piitaya/lovelace-mushroom) (tested with 5.5.0) and
-  [card-mod](https://github.com/thomasloven/lovelace-card-mod) (tested with 4.2.1).
+- For the card: [Mushroom](https://github.com/piitaya/lovelace-mushroom) (tested with 5.5.0),
+  [card-mod](https://github.com/thomasloven/lovelace-card-mod) (tested with 4.2.1) and
+  [expander-card](https://github.com/MelleD/lovelace-expander-card) (tested with 7.5.0).
 
 ## Installation
 
@@ -42,16 +43,16 @@ the area to it. Entities that appeared after a firmware update can have a differ
 
 1. Replace every `garland_200` in `garland-card.yaml` with your prefix.
 2. On the dashboard, select "Add card", then "Manual", and paste the contents of the file.
-3. If you did not install the schedule, remove the last card, `type: entities`.
+3. If you did not install the schedule, remove the last card, the `type: custom:expander-card` named "Schedule".
 
 ## The card
 
 - **Top**: state, current effect and palette. A tap turns the garland on and off; the slider sets the overall brightness.
-- **Chips**: "Demo", "Night light", the effect list, glitter, candles, running fire in the demo, smooth transition,
-  background, transition effect.
-- **Palette, demo order, seconds per effect in the demo.**
-- **Night light**: its own brightness (the overall slider does not affect it) and five effects that take turns.
-- **Schedule**: the helpers from the package.
+- **Chips**: "Turn on" / "Turn off", "Demo", "Night light", the effect list, glitter, candles, running fire in the
+  demo, smooth transition, background, transition effect.
+- **Settings** (collapsed, a tap expands it): palette, demo order, seconds per effect in the demo; night light: its own
+  brightness (the overall slider does not affect it) and five effects that take turns.
+- **Schedule** (collapsed): the helpers from the package.
 
 ## How the schedule works
 
