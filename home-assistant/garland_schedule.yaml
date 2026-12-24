@@ -1,0 +1,139 @@
+# Garland schedule for Home Assistant: auto on, auto night light, off. See README.md in this folder.
+#
+# Before you install it, replace light.garland_200_garland (3 places) with the light of your garland.
+# One more garland: copy the garland_* helpers with another prefix (for example tree_*), add their times to the
+# time triggers, the light to both state triggers and a line "tree: light...." to lights.
+# The helpers have no "initial", so the values survive a restart of HA.
+
+garland_schedule:
+
+  input_boolean:
+    garland_auto_on:
+      name: "Garland: auto on"
+      icon: mdi:clock-start
+    garland_auto_night:
+      name: "Garland: auto night light"
+      icon: mdi:weather-night
+
+  input_datetime:
+    garland_on_at:
+      name: "Garland: turn on at"
+      has_date: false
+      has_time: true
+      icon: mdi:clock-start
+    garland_night_from:
+      name: "Garland: night light from"
+      has_date: false
+      has_time: true
+      icon: mdi:weather-night
+    garland_off_at:
+      name: "Garland: turn the night light off at"
+      has_date: false
+      has_time: true
+      icon: mdi:clock-end
+
+  input_select:
+    garland_on_mode:
+      name: "Garland: auto on mode"
+      icon: mdi:auto-mode
+      options: ["Demo", "Night light", "As before"]
+
+  # The last effect other than "Night light", for the "As before" mode.
+  input_text:
+    garland_last_effect:
+      name: "Garland: last festive effect"
+      icon: mdi:history
+      max: 100
+
+  automation:
+    - id: garland_schedule
+      alias: "[Garland] Schedule: auto on, night light, off"
+      description: >-
+        Turns the garland on at a set time in the selected mode, switches a lit garland
+        to "Night light" within the night range and turns it off at the end if it is still there.
+      mode: queued
+      max: 20
+      triggers:
+        - trigger: time
+          id: switch_on
+          at:
+            - input_datetime.garland_on_at
+        - trigger: time
+          id: night_start
+          at:
+            - input_datetime.garland_night_from
+        - trigger: time
+          id: night_end
+          at:
+            - input_datetime.garland_off_at
+        - trigger: state
+          id: lit
+          entity_id:
+            - light.garland_200_garland
+          from: ["off", "unavailable"]
+          to: "on"
+        - trigger: state
+          id: effect
+          entity_id:
+            - light.garland_200_garland
+          attribute: effect
+      variables:
+        lights:
+          garland: light.garland_200_garland
+        key: >-
+          {{ (lights | dictsort | selectattr(1, 'eq', trigger.entity_id) | map(attribute=0) | first)
+             if trigger.entity_id in lights.values()
+             else trigger.entity_id | regex_replace('^input_datetime\\.|_(on_at|night_from|off_at)$', '') }}
+        light: "{{ lights[key] }}"
+        effect: "{{ state_attr(light, 'effect') or '' }}"
+        auto_night: "{{ is_state('input_boolean.' ~ key ~ '_auto_night', 'on') }}"
+      actions:
+        - choose:
+            - conditions:
+                - "{{ trigger.id == 'switch_on' and is_state(light, 'off')
+                      and is_state('input_boolean.' ~ key ~ '_auto_on', 'on') }}"
+              sequence:
+                - variables:
+                    mode: "{{ states('input_select.' ~ key ~ '_on_mode') }}"
+                    last: "{{ states('input_text.' ~ key ~ '_last_effect') }}"
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ light }}"
+                  data:
+                    effect: >-
+                      {{ mode if mode != 'As before'
+                         else last if last in (state_attr(light, 'effect_list') or []) else 'Demo' }}
+            - conditions:
+                - "{{ trigger.id == 'night_start' and auto_night and is_state(light, 'on') and effect != 'Night light' }}"
+              sequence: &to_night
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ light }}"
+                  data:
+                    effect: "Night light"
+            # A short loss of connection (Wi-Fi, HA restart) is not a power-on: a mode selected by hand stays.
+            - conditions:
+                - "{{ trigger.id == 'lit' and auto_night and effect != 'Night light' }}"
+                - >-
+                  {{ trigger.from_state.state == 'off'
+                     or trigger.to_state.last_changed - trigger.from_state.last_changed >= timedelta(minutes=1) }}
+                - >-
+                  {% set t = now().strftime('%H:%M:%S') %}
+                  {% set a = states('input_datetime.' ~ key ~ '_night_from') %}
+                  {% set b = states('input_datetime.' ~ key ~ '_off_at') %}
+                  {{ a <= t < b if a <= b else (t >= a or t < b) }}
+              sequence: *to_night
+            - conditions:
+                - "{{ trigger.id == 'night_end' and auto_night and is_state(light, 'on') and effect == 'Night light' }}"
+              sequence:
+                - action: light.turn_off
+                  target:
+                    entity_id: "{{ light }}"
+            - conditions:
+                - "{{ trigger.id == 'effect' and is_state(light, 'on') and effect not in [none, '', 'None', 'Night light'] }}"
+              sequence:
+                - action: input_text.set_value
+                  target:
+                    entity_id: "input_text.{{ key }}_last_effect"
+                  data:
+                    value: "{{ effect }}"

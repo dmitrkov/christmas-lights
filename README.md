@@ -74,6 +74,12 @@ does not install ESP-IDF.
 | Power-on behavior | select | Start demo / Restore previous / Stay off / Start night light |
 | Current effect, Current palette, Firmware version | text sensor | state |
 
+### Dashboard card and schedule
+
+[home-assistant/](home-assistant/README.md) has a ready "Winter night" dashboard card with all the modes and the night
+light, and a package that turns the garland on at a set time, switches it to the night light in the evening and turns
+it off. Both are optional.
+
 ## Host tests
 
 The tests need GCC, CMake and Ninja (on Windows, for example, WinLibs MinGW-w64).
