@@ -3,6 +3,23 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.7] - 2026-12-24
+
+The firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
+
+### Added
+
+- `home-assistant/garland-card.yaml`: a "Turn on / Turn off" chip, the first one in the row.
+
+### Changed
+
+- The card: "Settings" (palette, demo, night light) and "Schedule" are collapsed, a tap expands them. This needs one more
+  card, [expander-card](https://github.com/MelleD/lovelace-expander-card).
+
+### Notes
+
+- Not checked: the look of the card on a phone and a clean installation by `home-assistant/README.md`.
+
 ## [0.0.6] - 2026-12-24
 
 The firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
