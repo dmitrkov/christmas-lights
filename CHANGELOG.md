@@ -3,12 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.0.6] - 2026-12-24
+
+The firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
 
 ### Added
 
 - `home-assistant/`: a "Winter night" dashboard card and a schedule package for Home Assistant (auto on, auto night
-  light, off), with installation instructions. The firmware does not change.
+  light, off), with installation instructions.
+
+### Notes
+
+- Not checked: the look of the card on a phone and a clean installation by `home-assistant/README.md`.
 
 ## [0.0.5] - 2026-12-24
 
