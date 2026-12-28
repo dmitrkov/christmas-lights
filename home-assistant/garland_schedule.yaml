@@ -27,7 +27,7 @@ garland_schedule:
       has_time: true
       icon: mdi:weather-night
     garland_off_at:
-      name: "Garland: turn the night light off at"
+      name: "Garland: night light until"
       has_date: false
       has_time: true
       icon: mdi:clock-end
@@ -37,6 +37,10 @@ garland_schedule:
       name: "Garland: auto on mode"
       icon: mdi:auto-mode
       options: ["Demo", "Night light", "As before"]
+    garland_after_night:
+      name: "Garland: after the night light"
+      icon: mdi:weather-sunset-up
+      options: ["Turn off", "Normal mode"]
 
   # The last effect other than "Night light", for the "As before" mode.
   input_text:
@@ -50,7 +54,8 @@ garland_schedule:
       alias: "[Garland] Schedule: auto on, night light, off"
       description: >-
         Turns the garland on at a set time in the selected mode, switches a lit garland
-        to "Night light" within the night range and turns it off at the end if it is still there.
+        to "Night light" within the night range and, if it is still there at the end, turns it off
+        or goes back to the normal mode.
       mode: queued
       max: 20
       triggers:
@@ -126,9 +131,19 @@ garland_schedule:
             - conditions:
                 - "{{ trigger.id == 'night_end' and auto_night and is_state(light, 'on') and effect == 'Night light' }}"
               sequence:
-                - action: light.turn_off
-                  target:
-                    entity_id: "{{ light }}"
+                - if: "{{ is_state('input_select.' ~ key ~ '_after_night', 'Normal mode') }}"
+                  then:
+                    - action: light.turn_on
+                      target:
+                        entity_id: "{{ light }}"
+                      data:
+                        effect: >-
+                          {% set last = states('input_text.' ~ key ~ '_last_effect') %}
+                          {{ last if last in (state_attr(light, 'effect_list') or []) else 'Demo' }}
+                  else:
+                    - action: light.turn_off
+                      target:
+                        entity_id: "{{ light }}"
             - conditions:
                 - "{{ trigger.id == 'effect' and is_state(light, 'on') and effect not in [none, '', 'None', 'Night light'] }}"
               sequence:

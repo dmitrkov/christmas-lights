@@ -3,6 +3,34 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.12] - 2026-12-28
+
+There were no public 0.0.10 and 0.0.11. The garland firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
+
+### Added
+
+- **Star 14**, a new version of the star tree topper and the one we recommend: `christmas-lights-star-14.yaml`. Its shell has
+  places for the LEDs. The ring of pixels is on the rays, so "One stroke", "Outline", "Firework" and "Falling stars" take
+  another path. Pixel map: `docs/star-14-pixels.svg`; the link to the shell is in `docs/hardware.md`.
+- `star_ring` in `notamesh:`: `rays` for a ring on the rays; without it the ring is opposite the valleys.
+- A new key in the secrets template: `api_encryption_key_star_14`.
+- The schedule for Home Assistant: "After the night light", "Turn off" or "Normal mode". The night light can stay on until
+  the morning, and then the garland goes back to its last festive effect.
+
+### Changed
+
+- The stars show several theme colors at the same time: in "Beam", "Burst", "Flower", "Heartbeat", "Firework" and "Falling
+  stars" the tips, the ring and the center have different colors. Before, the whole star had one color and often did not
+  match the lights below it.
+- The star of 0.0.9 is now called **Star 13**; its config and its key keep their names. The common part of the stars is in
+  `star.yaml`: copy this file too. `docs/star-pixels.svg` is now `docs/star-13-pixels.svg`.
+- The current model of the stars is measured: 16.7 / 11.7 / 11.7 mA per channel. The limit is still 500 mA.
+
+### Notes
+
+- If the board cannot join Wi-Fi with a strong signal ("Auth Expired" in the log), try `output_power: 8.5dB`. One of the two
+  star boards needed it.
+
 ## [0.0.9] - 2026-12-28
 
 There was no public 0.0.8. The garland firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
@@ -11,7 +39,7 @@ There was no public 0.0.8. The garland firmware is the same as in 0.0.5: `fw_ver
 
 - **Star tree topper**, a new device: `christmas-lights-star.yaml`. 12 pixels inside a plastic star, with 15 effects that
   follow its shape, "Demo" and "Night light". The colors come from a text entity, "Colors", so a Home Assistant
-  automation can match the star to other lights. Pixel map: `docs/star-pixels.svg`.
+  automation can match the star to other lights. Pixel map: `docs/star-13-pixels.svg`.
 - `notamesh_star`: the star effects of the component. The host tests check them (`star_tests`).
 - A new key in the secrets template: `api_encryption_key_star`.
 

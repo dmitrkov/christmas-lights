@@ -2,6 +2,7 @@
 
 notamesh:
   id: garland_engine
+  star_ring: rays  # the star only: the ring is on the rays; without this line, or with notches, opposite the valleys
 light:
   - platform: ...
     effects:
@@ -20,6 +21,7 @@ from esphome.const import CONF_EFFECT, CONF_ID, CONF_MODE, CONF_NAME
 DEPENDENCIES = ["light"]
 
 CONF_NOTAMESH_ID = "notamesh_id"
+CONF_STAR_RING = "star_ring"
 MAX_MODE = 121  # 0..41: effects, 42..121: running fire
 # The numbers of StarEffect in star_effects.h, in order.
 STAR_EFFECTS = {
@@ -39,9 +41,14 @@ NotameshDemoEffect = notamesh_ns.class_("NotameshDemoEffect", AddressableLightEf
 NotameshNightEffect = notamesh_ns.class_("NotameshNightEffect", AddressableLightEffect)
 NotameshStarEffect = notamesh_ns.class_("NotameshStarEffect", AddressableLightEffect)
 
+# Layout of the inner ring of the star: StarRing in star_effects.h.
+StarRing = cg.global_ns.namespace("notamesh").enum("StarRing", is_class=True)
+STAR_RINGS = {"notches": StarRing.kNotches, "rays": StarRing.kRays}
+
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(NotameshComponent),
+        cv.Optional(CONF_STAR_RING): cv.enum(STAR_RINGS, lower=True),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -49,6 +56,8 @@ CONFIG_SCHEMA = cv.Schema(
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    if CONF_STAR_RING in config:
+        cg.add(var.star().set_ring(config[CONF_STAR_RING]))
 
 
 @register_addressable_effect(

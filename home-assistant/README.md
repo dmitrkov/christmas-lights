@@ -37,7 +37,8 @@ the area to it. Entities that appeared after a firmware update can have a differ
 2. Copy `garland_schedule.yaml` to the `packages` folder and replace `light.garland_200_garland` with your light.
 3. Check the configuration and restart HA.
 4. Set the times: after the first start they are 00:00, and both switches are off. A good start is 17:00, night light
-   from 22:00, off at 01:00.
+   from 22:00 until 01:00. For a night light until the morning, set "Night light until" to 09:00 and "After the night
+   light" to "Normal mode".
 
 ### 3. Card
 
@@ -61,11 +62,11 @@ the area to it. Entities that appeared after a firmware update can have a differ
 | Auto on time | A garland that is off turns on in "Demo", "Night light" or "As before". A lit garland is not touched |
 | Start of the night light | A lit garland switches to "Night light". A garland that is off stays off |
 | Turned on within the night hours | "Night light" at once. Another mode selected later stays |
-| End of the night light | The garland turns off if it is still in "Night light" |
+| End of the night light | A garland still in "Night light" turns off or goes back to its last festive effect, as set in "After the night light" |
 
 - The night range can cross midnight. Equal start and end times mean an empty range.
 - "As before" is the last effect other than "Night light".
-- "Auto night light" controls both the switch to the night light and the turn-off.
+- "Auto night light" controls both the switch to the night light and its end.
 
 ## Limitations
 

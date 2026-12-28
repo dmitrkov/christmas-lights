@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 750" width="680" height="750" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="t d">
-  <title id="t">Star: pixel numbers</title>
+  <title id="t">Star 13: pixel numbers</title>
   <desc id="d">Tips: 3 top, 5 right, 8 lower right, 7 lower left, 2 left. Center: 1. A ring opposite the valleys, evenly spaced: 4, 11, 9, 6, 10 clockwise from the upper left. 12 is at the bottom, next to the holder. Pixel 13 is in the tail to the ESP and stays dark.</desc>
   <rect width="680" height="750" rx="12" fill="#ffffff"/>
   <polygon points="340,45 414,228 611,242 460,369 508,561 340,456 172,561 220,369 69,242 266,228" fill="#f4f8fc" stroke="#5b7288" stroke-width="3" stroke-linejoin="round"/>

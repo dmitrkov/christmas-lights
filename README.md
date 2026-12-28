@@ -35,7 +35,9 @@ The parts list with links, wiring and current calibration are in [docs/hardware.
 | `christmas-lights-tree-150.yaml` | 5 V, 150 pixels, PSU 6.76 V / 3 A, measured current model |
 | `christmas-lights-bench.yaml` | 5 V, 150 pixels, bench |
 | `garland.yaml` | shared package: light, effects, HA entities |
-| `christmas-lights-star.yaml` | star tree topper, 5 V, 13 pixels; does not use `garland.yaml` (current not measured) |
+| `christmas-lights-star-14.yaml` | **Star 14**, the recommended star tree topper: 5 V, 14 pixels, measured current model |
+| `christmas-lights-star.yaml` | Star 13, a star tree topper with another layout: 5 V, 13 pixels |
+| `star.yaml` | shared package of the stars; they do not use `garland.yaml` |
 
 Make your own config from one of these: set the name, `channel_colors`, the number of pixels and the current model
 in `substitutions`. **Measure the current of your garland** before you run full white or the demo at 100 %
@@ -85,13 +87,24 @@ it off. Both are optional.
 
 ## Star tree topper
 
-A clear plastic star with a piece of an addressable string inside: five pixels in the tips, seven in the middle.
-`christmas-lights-star.yaml` is a separate device with its own effects, because an effect made for a long line looks like
-random blinking on 12 points.
+A clear plastic star with a piece of an addressable string inside: five pixels in the tips, seven in the middle. It is a
+separate device with its own effects, because an effect made for a long line looks like random blinking on 12 points.
+
+There are two versions. The number in the name is the length of the string in pixels:
+
+| **Star 14: recommended** | Star 13 |
+| --- | --- |
+| ![Star 14: pixel numbers](docs/star-14-pixels.svg) | ![Star 13: pixel numbers](docs/star-13-pixels.svg) |
+| `christmas-lights-star-14.yaml` | `christmas-lights-star.yaml` |
+| the ring is on the rays | the ring is opposite the valleys |
+| the shell has places for the LEDs | no places for the LEDs, they are held by hot glue |
+| shell: [RGB star with a remote control, AliExpress](https://www.aliexpress.com/item/1005013745048094.html) | shell: the star of a curtain light |
+
+If you build a new one, take Star 14.
 
 ![The 15 star effects](docs/star-effects.gif)
 
-The animation is a simulation, drawn from the frames of the real effect code.
+The animation is a simulation of Star 14, drawn from the frames of the real effect code.
 
 | Effect | What you see |
 | --- | --- |
@@ -111,6 +124,8 @@ The animation is a simulation, drawn from the frames of the real effect code.
 | Burst: firework | a spark climbs from the holder and explodes |
 | Burst: falling stars | stars fall from the tips to the center |
 
+The star shows several theme colors at the same time, so it matches the lights below it.
+
 "Demo" shows all of them in turn, 2 minutes each. "Night light" is the same as for the garlands. After power-on the star
 lights up with its last effect.
 
@@ -122,7 +137,7 @@ lights up with its last effect.
 | Firmware version | text sensor | state |
 
 An effect name starts with the kind of motion, so an automation can give the star the colors and the mood of the other
-lights:
+lights. The entity IDs below are for Star 13; for Star 14 they start with `tree_star_14_`:
 
 ```yaml
 # The "#" keeps HA from reading a color such as 0050E6 as a number.

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 800" width="680" height="800" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Star 14: pixel numbers</title>
+  <desc id="d">Tips: 8 top, 4 right, 6 lower right, 10 lower left, 2 left. Center: 1. The ring is on the rays, clockwise from the top one: 11, 9, 3, 7, 5. 12 is in the holder at the bottom. Pixels 13 and 14 are in the tail to the ESP and stay dark.</desc>
+  <rect width="680" height="800" rx="12" fill="#ffffff"/>
+  <path d="M316,440 V540 Q316,566 340,566 Q364,566 364,540 V440 Z" fill="#f4f8fc" stroke="#5b7288" stroke-width="3"/>
+  <polygon points="340,45 414,228 611,242 460,369 508,561 340,456 172,561 220,369 69,242 266,228" fill="#f4f8fc" stroke="#5b7288" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="340" cy="330" r="101" fill="none" stroke="#d3dee8" stroke-width="2"/>
+
+  <!-- Order along the string: 1 … 14 → ESP -->
+  <polyline points="340,330 126,260 399,412 554,260 244,299 472,512 281,412 340,105 436,299 208,512 340,229 340,520 340,610 340,665 340,730" fill="none" stroke="#9fb3c5" stroke-width="2" stroke-dasharray="5 5"/>
+
+  <g fill="#ffd766" stroke="#a87400" stroke-width="2">
+    <circle cx="340" cy="330" r="17"/>
+    <circle cx="126" cy="260" r="17"/>
+    <circle cx="399" cy="412" r="17"/>
+    <circle cx="554" cy="260" r="17"/>
+    <circle cx="244" cy="299" r="17"/>
+    <circle cx="472" cy="512" r="17"/>
+    <circle cx="281" cy="412" r="17"/>
+    <circle cx="340" cy="105" r="17"/>
+    <circle cx="436" cy="299" r="17"/>
+    <circle cx="208" cy="512" r="17"/>
+    <circle cx="340" cy="229" r="17"/>
+    <circle cx="340" cy="520" r="17"/>
+  </g>
+  <g fill="#d9dde1" stroke="#7a848d" stroke-width="2">
+    <circle cx="340" cy="610" r="17"/>
+    <circle cx="340" cy="665" r="17"/>
+  </g>
+  <rect x="295" y="730" width="90" height="40" rx="6" fill="#ffffff" stroke="#5b7288" stroke-width="2"/>
+
+  <g font-size="17" font-weight="600" text-anchor="middle" fill="#2b2100">
+    <text x="340" y="336">1</text>
+    <text x="126" y="266">2</text>
+    <text x="399" y="418">3</text>
+    <text x="554" y="266">4</text>
+    <text x="244" y="305">5</text>
+    <text x="472" y="518">6</text>
+    <text x="281" y="418">7</text>
+    <text x="340" y="111">8</text>
+    <text x="436" y="305">9</text>
+    <text x="208" y="518">10</text>
+    <text x="340" y="235">11</text>
+    <text x="340" y="526">12</text>
+    <text x="340" y="616">13</text>
+    <text x="340" y="671">14</text>
+    <text x="340" y="756">ESP</text>
+  </g>
+  <text x="372" y="644" font-size="15" fill="#3c444b">stay dark (tail)</text>
+</svg>

@@ -25,7 +25,8 @@ class Star {
   void begin(uint16_t seed, uint32_t now_ms);
   bool started() const { return started_; }
 
-  void select(StarEffect effect);                         // the same effect: nothing changes
+  void set_ring(StarRing ring) { ring_ = ring; }          // once, before begin()
+  void select(StarEffect effect);                        // the same effect: nothing changes
   void set_colors(const std::vector<nmfl::CRGB> &colors);  // empty: the previous colors stay
 
   // One frame at most every kStarFrameMs. true: a frame was drawn.
@@ -46,6 +47,7 @@ class Star {
 
   bool started_ = false;
   bool demo_ = false;
+  StarRing ring_ = StarRing::kNotches;
   StarEffect effect_ = StarEffect::kTwinkle;
   uint32_t last_frame_ms_ = 0;
   uint64_t time_ms_ = 0;  // own counter, so a millis() overflow makes no jump

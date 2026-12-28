@@ -297,6 +297,8 @@ cards:
     - entity: input_datetime.garland_night_from
       name: Night light from
     - entity: input_datetime.garland_off_at
-      name: Turn off at
+      name: Night light until
+    - entity: input_select.garland_after_night
+      name: After the night light
     card_mod:
       style: 'ha-card { background: linear-gradient(160deg, rgba(18,36,74,.85), rgba(31,20,66,.85)) !important; border: 1px solid rgba(144,202,249,.14) !important; }'

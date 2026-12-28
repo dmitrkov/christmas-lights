@@ -22,15 +22,15 @@ sellers change their pages, so compare the voltage and the chip (WS2811) before 
 
 ### Parts for the star
 
-These are examples of what fits, not the exact parts of the tested star. The listings were checked on 2026-12-28. You need
-one shell and about 1.5 m of a string: 13 pixels with a spacing of 10 cm.
+Except for the shell of Star 14, these are examples of what fits, not the exact parts of the tested stars. The listings
+were checked on 2026-12-28. You need one shell and about 1.5 m of a string: 14 pixels with a spacing of 10 cm.
 
 | Part | Note | Where |
 | --- | --- | --- |
 | Addressable string WS2812B, **5 V**, flat 3-wire cable, 10 LEDs per meter, from 5 m | the "Only … String" options have no controller, and you do not need one | [AliExpress](https://www.aliexpress.com/item/1005007775716031.html) |
 | Addressable string WS2812 / WS2811, **5 V**, 3-wire cable, spacing 10 cm, from 5 m | no controller needed | [AliExpress](https://www.aliexpress.com/item/1005009186124257.html) |
 | "Dream color" fairy lights, USB **5 V**, Bluetooth controller, from 5 m | cut off the controller; the listing does not name the chip, so check it first | [AliExpress](https://www.aliexpress.com/item/1005012636721413.html) |
-| Star tree topper, 18 or 22 cm, RGB with a remote control | use the shell, replace the LEDs | [AliExpress](https://www.aliexpress.com/item/1005013745048094.html) |
+| **Star tree topper, 18 or 22 cm, RGB with a remote control** | **the shell of Star 14, recommended**: it has places for the LEDs | [AliExpress](https://www.aliexpress.com/item/1005013745048094.html) |
 | Five-pointed star tree topper, **220 V plug** | **the shell only**, see the warning | [AliExpress](https://www.aliexpress.com/item/1005003015655657.html) |
 
 **Warning: the last star runs from mains voltage.** Unplug it and remove all its original LEDs, the cable and the plug
@@ -128,7 +128,8 @@ worked like this with an Arduino Nano: its VIN has a regulator, and its logic is
 | --- | --- | --- | --- | --- |
 | `christmas-lights-tree-150.yaml` | tree: 5 V "balls", 150, RGB | 6.76 V / 3 A | 1200 (temporary) | 6.5 / 8.6 / 7.0, 1 (measured) |
 | `christmas-lights-200.yaml` | "Garland 200": 12 V, 200, RGB | 12 V / 3 A | 3000 | 10.3 / 10.2 / 10.2, 1.2 (measured) |
-| `christmas-lights-star.yaml` | star: a piece of a 5 V string, 13, RGB | 5 V / 3 A | 500 | 16 / 11 / 15, 1 (not measured) |
+| `christmas-lights-star-14.yaml` | Star 14: a piece of a 5 V string, 14, RGB | 5 V / 2.4 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured) |
+| `christmas-lights-star.yaml` | Star 13: a piece of a 5 V string, 13, RGB | 5 V / 3 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured on Star 14) |
 | `christmas-lights-bench.yaml` | 5 V "balls", 150, RGB | 6.76 V / 3 A | 3000 | 16 / 11 / 15, 1 |
 | `christmas-lights.yaml` | 12 V WS2811, 200 | 12 V / 3 A | 3000 | 6.67 / 4.58 / 6.25, 0.42 (not measured) |
 
@@ -193,17 +194,39 @@ colors.
 
 ## Star
 
-A clear plastic tree topper that used to have plain white LEDs. Inside it is now a piece of a 5 V addressable string
-(RGB, one data line) with 13 pixels. The board, the pins and the level shifter are the same as for the garlands. For
-examples of a string and a shell, see [Parts for the star](#parts-for-the-star).
+A clear plastic tree topper with a piece of a 5 V addressable string (RGB, one data line) inside. The board, the pins and
+the level shifter are the same as for the garlands. For examples of a string and a shell, see
+[Parts for the star](#parts-for-the-star).
 
-![Star: pixel numbers](star-pixels.svg)
+There are two versions, and the number is the length of the string in pixels. **For a new star take Star 14:** its shell has
+places for the LEDs. The shell of Star 13 has none, so the LEDs had to be held by hot glue.
 
+### Star 14 (recommended)
+
+![Star 14: pixel numbers](star-14-pixels.svg)
+
+- **Shell.** A [star tree topper with RGB light and a remote control, 18 or 22 cm](https://www.aliexpress.com/item/1005013745048094.html).
+  Remove its LEDs, board and remote control: only the shell is used.
+- **Layout.** Five pixels in the tips (8, 4, 6, 10, 2), one in the center (1), five in a ring on the rays (11, 9, 3, 7, 5)
+  and one in the holder (12). Pixels 13 and 14 are in the tail and stay dark.
+- **How to lay the string.** Put pixel 1 in the center and follow the numbers; pixel 12 goes into the holder. The end with
+  pixel 14 goes to the ESP. Then turn on "Pixel order check": it goes 1 → 11 → 9 → 3 → 7 → 5 → 12 → 8 → 4 → 6 → 10 → 2.
+- **Config.** `christmas-lights-star-14.yaml`: `star_ring: rays`, index = 14 − number in the drawing.
+
+### Star 13
+
+![Star 13: pixel numbers](star-13-pixels.svg)
+
+- **Shell.** The star of a curtain light that used to have plain white LEDs.
 - **Layout.** Five pixels in the tips (3, 5, 8, 7, 2), one in the center (1), five in an even ring opposite the valleys
-  (4, 11, 9, 6, 10) and one next to the holder (12). Pixel 13 is in the tail to the ESP and stays dark: it makes the
-  cable longer.
-- **Order.** The dashed line is the order along the string, not the shape of the wire. The data comes from the ESP, so
-  the firmware sees pixel 13 first: index = 13 − number in the drawing.
+  (4, 11, 9, 6, 10) and one next to the holder (12). Pixel 13 is in the tail and stays dark.
+- **Config.** `christmas-lights-star.yaml`: index = 13 − number in the drawing. "Pixel order check" goes 1 → 4 → 11 → 9 → 6 →
+  10 → 12 → 3 → 5 → 8 → 7 → 2.
+
+### Wiring of the star
+
+- **Order.** The dashed line in the drawings is the order along the string, not the shape of the wire. The data comes from
+  the ESP, so the firmware sees the last pixel first.
 - **Direction.** Connect the ESP to the end of the piece that was closer to the original controller (the data input).
   From the other end the star does not light, and no setting can fix that.
 
@@ -212,7 +235,7 @@ PSU 5 V (+) ──┬── Super Mini 5V
               └── string +
 PSU (−) ── Super Mini GND ── string GND
 
-GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── DIN of pixel 13
+GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── DIN of the last pixel (14 or 13)
 ```
 
 - The board takes 5 V directly here, so no buck converter is needed.
@@ -220,15 +243,30 @@ GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── D
   about 5 V without a load, but it sagged under the board, and the star did not start.
 - Do not connect the PSU and the USB port of a computer at the same time: remove the 5 V before you flash over USB.
 
-**Your star has another layout?** Turn on the effect "Pixel order check": one point moves once a second. In this star it
-goes 1 → 4 → 11 → 9 → 6 → 10 → 12 → 3 → 5 → 8 → 7 → 2. If yours goes differently, change `segments` in
-`christmas-lights-star.yaml`. The effects need 12 points in this logical order.
+**Your star has another layout?** Turn on the effect "Pixel order check": one point moves once a second, first the center,
+then the ring clockwise, the holder and the tips clockwise from the top. If yours goes differently, change `segments` in
+the config. Take `star_ring: rays` if the ring is on the rays, and leave it out if the ring is opposite the valleys. The
+effects need 12 points in this logical order.
 
-**Checked:** pixel order, colors (`channel_colors: RGB`), the dark tail, a cold start with the last effect, colors and
-effects from Home Assistant. **Not measured:** the current of the string. The limit of 500 mA uses the FastLED model.
+**Current of Star 14**, measured at 5 V together with the board, 100 % brightness, 12 pixels lit:
+
+| Mode | Current | mA per pixel |
+| --- | --- | --- |
+| Off, the board works | 0.03–0.09 A | |
+| Red | 0.23–0.29 A | (0.23 − 0.03) / 12 = 16.7 |
+| Green | 0.17 A | 11.7 |
+| Blue | 0.17 A | 11.7 |
+| White | 0.49 A | |
+
+The swing of 0.06 A comes from the Wi-Fi of the board, so the model uses the lower values. Star 13 has the same string and
+uses the same model.
+
+**Checked on both stars:** pixel order, colors (`channel_colors: RGB`), the dark tail, colors and effects from Home
+Assistant.
 
 ## Wi-Fi
 
 Some batches of the C3 Super Mini have poor Wi-Fi: the antenna is too close to the crystal. If the link is unstable
 at the installation site, first try `wifi: output_power: 8.5dB` in the device config. This is community experience,
-not ESPHome documentation; check it on site.
+not ESPHome documentation, but it fixed one of our two star boards: at full power it never joined the network, with
+`Auth Expired` in the log and a strong signal (−48 dB).

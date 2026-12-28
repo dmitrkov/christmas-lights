@@ -1,0 +1,48 @@
+# Star 14, the recommended star tree topper: 14 pixels, 12 of them lit, 13 and 14 are in the tail. The shell has places
+# for the LEDs, so no glue is needed. The inner ring is on the rays. Pixel map: docs/star-14-pixels.svg.
+substitutions:
+  device_name: christmas-lights-star-14
+  friendly_name: "Tree star 14"
+  fw_version: "0.0.12"
+  led_pin: GPIO10
+  strip_leds: "14"
+  channel_colors: RGB      # checked: red / green / blue are correct
+  # Current model, measured on this string (docs/hardware.md). Set the ceiling below what your PSU can give.
+  ma_per_led_red: "16.7"
+  ma_per_led_green: "11.7"
+  ma_per_led_blue: "11.7"
+  idle_ma_per_led: "1"
+  max_current_ma: "500"
+
+packages:
+  star: !include star.yaml
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_star_14
+
+# "Auth Expired" in the log with a strong signal? Some Super Mini boards distort the signal at full power. Uncomment:
+# wifi:
+#   output_power: 8.5dB
+
+notamesh:
+  star_ring: rays
+
+light:
+  - id: !extend star
+    # Order of the points: star_effects.h, the ring is on the rays. Index in the string = 14 - number in the drawing; the
+    # comment has the number.
+    segments:
+      - { id: strip, from: 13, to: 13 }  # 1, center
+      - { id: strip, from: 3, to: 3 }    # 11, ring, clockwise from the top ray
+      - { id: strip, from: 5, to: 5 }    # 9
+      - { id: strip, from: 11, to: 11 }  # 3
+      - { id: strip, from: 7, to: 7 }    # 7
+      - { id: strip, from: 9, to: 9 }    # 5
+      - { id: strip, from: 2, to: 2 }    # 12, in the holder
+      - { id: strip, from: 6, to: 6 }    # 8, tips, clockwise from the top
+      - { id: strip, from: 10, to: 10 }  # 4
+      - { id: strip, from: 8, to: 8 }    # 6
+      - { id: strip, from: 4, to: 4 }    # 10
+      - { id: strip, from: 12, to: 12 }  # 2

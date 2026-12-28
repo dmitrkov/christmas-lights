@@ -93,7 +93,7 @@ bool Star::tick(uint32_t now_ms) {
 void Star::render() {
   const uint16_t fade = fade_ms_ * 65535 / kStarFadeMs;
   for (uint8_t i = 0; i < kStarPixels; i++) {
-    const CRGB target = paint(star_dot(effect_, time_ms_, i, colors_.size()), colors_);
+    const CRGB target = paint(star_dot(effect_, ring_, time_ms_, i, colors_.size()), colors_);
     for (uint8_t k = 0; k < 3; k++) leds_[i][k] = mix(from_[i][k], target[k], fade);
   }
 }

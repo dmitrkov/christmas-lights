@@ -5,10 +5,18 @@
 
 namespace notamesh {
 
-// Logical order of the points: 0 is the center; 1..5 the ring, clockwise from the upper left; 6 is next to the holder;
-// 7..11 the tips, clockwise from the top. light.partition in the config puts the strip pixels into this order.
+// Logical order of the points: 0 is the center; 1..5 the ring, clockwise (the first one depends on StarRing); 6 is next
+// to the holder; 7..11 the tips, clockwise from the top. light.partition in the config puts the strip pixels into this
+// order.
 constexpr uint8_t kStarPixels = 12;
 constexpr uint8_t kStarEffectCount = 15;
+
+// Where the ring is: star_ring in the config (STAR_RINGS in __init__.py). The number is the row of kShapes in
+// star_effects.cpp.
+enum class StarRing : uint8_t {
+  kNotches = 0,  // opposite the valleys, the first point is the upper left one (Star 13)
+  kRays = 1,     // on the rays, the first point is on the top ray (Star 14)
+};
 
 // The numbers are also in STAR_EFFECTS (__init__.py). "Demo" follows this order.
 enum class StarEffect : uint8_t {
@@ -38,6 +46,6 @@ struct StarDot {
 };
 
 // colors: how many colors the theme has, 1..7.
-StarDot star_dot(StarEffect effect, uint64_t t, uint8_t pixel, uint8_t colors);
+StarDot star_dot(StarEffect effect, StarRing ring, uint64_t t, uint8_t pixel, uint8_t colors);
 
 }  // namespace notamesh

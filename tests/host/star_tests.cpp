@@ -1,4 +1,4 @@
-// Star tests: colors, symmetry of the rays, paths of the lights, smoothness, "Demo", corner cases.
+// Star tests, for both layouts: colors, symmetry of the rays, paths of the lights, smoothness, "Demo", corner cases.
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -27,6 +27,8 @@ const std::vector<CRGB> kChristmas = {CRGB(0xE60000), CRGB(0x00AA14), CRGB(0xFFA
 
 using Frame = std::array<CRGB, kStarPixels>;
 
+StarRing g_ring = StarRing::kNotches;  // the layout under test
+
 int max_step(const Frame &a, const Frame &b) {
   int m = 0;
   for (uint8_t i = 0; i < kStarPixels; i++)
@@ -38,6 +40,7 @@ struct Rig {
   Star s;
   uint32_t t;
   Rig(StarEffect effect, const std::vector<CRGB> &colors, uint32_t start_ms = 0) : t(start_ms) {
+    s.set_ring(g_ring);
     s.set_colors(colors);
     s.select(effect);
     s.begin(4832, t);
@@ -179,8 +182,10 @@ void test_stroke_draws_star_without_lifting() {
   const auto order = peak_order(StarEffect::kStroke, kTipPath, 1500);
   CHECK(order.size() >= 25);
   CHECK(steps_by(order, 2, 5));  // every second tip: top → lower right → left → right → lower left
-  // Between two tips the light passes two valleys: the full path from the top tip.
-  const std::vector<uint8_t> path = {7, 2, 3, 9, 4, 5, 11, 1, 2, 8, 3, 4, 10, 5, 1};
+  // The full path from the top tip: between two tips there are two valleys, or the ring point the line passes.
+  const std::vector<uint8_t> path = g_ring == StarRing::kNotches
+                                        ? std::vector<uint8_t>{7, 2, 3, 9, 4, 5, 11, 1, 2, 8, 3, 4, 10, 5, 1}
+                                        : std::vector<uint8_t>{7, 2, 9, 4, 11, 1, 8, 3, 10, 5};
   Rig r(StarEffect::kStroke, kWhite);
   r.run(kStarFadeMs + 1000);
   for (int f = 0; f < 400 && r.s.leds()[7].r < 250; f++) r.frame();
@@ -193,7 +198,9 @@ void test_stroke_draws_star_without_lifting() {
 }
 
 void test_outline_has_two_lights_on_opposite_sides() {
-  const std::vector<uint8_t> path = {7, 2, 8, 3, 9, 4, 10, 5, 11, 1};  // tip, valley, tip…
+  // Tip, valley, tip… With the ring on the rays, the base of the ray just passed takes the place of the valley.
+  const std::vector<uint8_t> path = g_ring == StarRing::kNotches ? std::vector<uint8_t>{7, 2, 8, 3, 9, 4, 10, 5, 11, 1}
+                                                                 : std::vector<uint8_t>{7, 1, 8, 2, 9, 3, 10, 4, 11, 5};
   Rig r(StarEffect::kOutline, kWhite);
   r.run(kStarFadeMs + 1000);
   bool paired = true;
@@ -284,6 +291,40 @@ void test_rocket_climbs_then_explodes() {
   CHECK(start < low && low < middle && middle < top);
 }
 
+// The ring on the rays: a star falls along its own ray, and the spark of the firework passes both lower rays.
+void test_ring_on_rays_follows_its_own_ray() {
+  Rig beam(StarEffect::kBeam, kWhite);  // brightness only; the colors of the ring and the tips differ
+  bool together = true;
+  for (int f = 0; f < 1500; f++) {
+    beam.frame();
+    for (int k = 0; k < 5; k++) together = together && beam.s.leds()[kRing + k] == beam.s.leds()[kTips + k];
+  }
+  CHECK(together);
+
+  Rig fall(StarEffect::kMeteor, kWhite);
+  fall.run(kStarFadeMs + 100);
+  int ray = -1, own = 0, alien = 0;
+  for (int f = 0; f < 3000; f++) {
+    fall.frame();
+    const CRGB *p = fall.s.leds();
+    for (int k = 0; k < 5; k++)
+      if (p[kTips + k].r > 230) ray = k;
+    for (int k = 0; k < 5 && ray >= 0; k++)
+      if (p[kRing + k].r > 230) (k == ray ? own : alien)++;
+  }
+  CHECK(own > 100);
+  CHECK(alien == 0);
+
+  Rig rocket(StarEffect::kRocket, kWhite);
+  bool pair = false;
+  for (int f = 0; f < 600; f++) {
+    rocket.frame();
+    const CRGB *p = rocket.s.leds();
+    pair = pair || (p[3].r > 230 && p[3] == p[4] && p[1].r < 60 && p[kTips].r < 60);
+  }
+  CHECK(pair);
+}
+
 void test_meteors_fall_from_one_tip_to_center() {
   Rig r(StarEffect::kMeteor, kWhite);
   r.run(kStarFadeMs + 100);
@@ -366,6 +407,24 @@ void test_every_theme_color_is_shown() {
       gold = gold || (p.r > 60 && p.g * 10 > p.r * 6 && p.g * 10 < p.r * 8);
     }
     CHECK(red && green && gold);
+  }
+}
+
+// The lights below the star show all the theme colors at once, so the whole star must not have just one of them.
+void test_theme_colors_are_shown_together() {
+  const std::vector<CRGB> red_blue = {CRGB(0xFF0000), CRGB(0x0000FF)};
+  for (StarEffect e : {StarEffect::kBeam, StarEffect::kBurst, StarEffect::kFlower, StarEffect::kHeartbeat, StarEffect::kRocket,
+                       StarEffect::kMeteor}) {
+    Rig r(e, red_blue);
+    r.run(kStarFadeMs + 100);
+    int single = 0;
+    for (int f = 0; f < 3000; f++) {
+      r.frame();
+      int red = 0, blue = 0;
+      for (uint8_t i = 0; i < kStarPixels; i++) red += r.s.leds()[i].r, blue += r.s.leds()[i].b;
+      single += std::max(red, blue) * 10 > (red + blue) * 9;
+    }
+    CHECK(single < 3000 / 5);
   }
 }
 
@@ -459,12 +518,7 @@ void test_survives_millis_overflow() {
   }
 }
 
-}  // namespace
-
-int main() {
-  RUN(test_parse_accepts_hex_list);
-  RUN(test_parse_rejects_garbage);
-  RUN(test_parse_keeps_seven_colors);
+void run_effect_tests() {
   RUN(test_empty_colors_keep_previous);
   RUN(test_radial_effects_treat_all_rays_equally);
   RUN(test_stroke_draws_star_without_lifting);
@@ -481,6 +535,7 @@ int main() {
   RUN(test_shape_stays_visible_and_reaches_full_brightness);
   RUN(test_single_color_still_moves);
   RUN(test_every_theme_color_is_shown);
+  RUN(test_theme_colors_are_shown_together);
   RUN(test_no_jumps_inside_effect);
   RUN(test_no_jumps_when_theme_changes);
   RUN(test_selecting_same_effect_changes_nothing);
@@ -489,5 +544,17 @@ int main() {
   RUN(test_frame_rate_is_limited);
   RUN(test_long_stall_slows_instead_of_jumping);
   RUN(test_survives_millis_overflow);
+}
+
+}  // namespace
+
+int main() {
+  RUN(test_parse_accepts_hex_list);
+  RUN(test_parse_rejects_garbage);
+  RUN(test_parse_keeps_seven_colors);
+  run_effect_tests();
+  g_ring = StarRing::kRays;
+  run_effect_tests();
+  RUN(test_ring_on_rays_follows_its_own_ray);
   return TEST_EXIT_CODE();
 }
