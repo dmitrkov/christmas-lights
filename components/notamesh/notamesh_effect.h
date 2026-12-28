@@ -1,5 +1,5 @@
 // ESPHome light effects: "Demo" and the single effects 0..121 on top of the notamesh engine, "Night light" on top of
-// NightLight. The engine wrappers use one engine, so a switch from HA goes through the smooth transition, as in the demo.
+// NightLight, the star effects on top of Star. The engine wrappers use one engine, so a switch from HA goes through the smooth transition, as in the demo.
 #pragma once
 
 #include <algorithm>
@@ -83,6 +83,31 @@ class NotameshNightEffect : public light::AddressableLightEffect {
  protected:
   NotameshComponent *parent_{nullptr};
   bool restart_{false};
+};
+
+// Star effects: the light is a light.partition of 12 points in the logical order (see star_effects.h).
+class NotameshStarEffect : public light::AddressableLightEffect {
+ public:
+  explicit NotameshStarEffect(const char *name) : AddressableLightEffect(name) {}
+  void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
+  void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::StarEffect>(effect); }
+
+  void start() override { this->parent_->star().select(this->effect_); }
+
+  void apply(light::AddressableLight &it, const Color &current_color) override {
+    auto &star = this->parent_->star();
+    const uint32_t now = millis();
+    if (!star.started()) star.begin(static_cast<uint16_t>(random_uint32()), now);
+    if (!star.tick(now)) return;
+    const auto *leds = star.leds();
+    const int n = std::min<int>(it.size(), ::notamesh::kStarPixels);
+    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
+    it.schedule_show();
+  }
+
+ protected:
+  NotameshComponent *parent_{nullptr};
+  ::notamesh::StarEffect effect_{::notamesh::StarEffect::kTwinkle};
 };
 
 }  // namespace notamesh_esp

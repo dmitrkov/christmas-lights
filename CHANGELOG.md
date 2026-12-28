@@ -3,6 +3,26 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.9] - 2026-12-28
+
+There was no public 0.0.8. The garland firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.
+
+### Added
+
+- **Star tree topper**, a new device: `christmas-lights-star.yaml`. 12 pixels inside a plastic star, with 15 effects that
+  follow its shape, "Demo" and "Night light". The colors come from a text entity, "Colors", so a Home Assistant
+  automation can match the star to other lights. Pixel map: `docs/star-pixels.svg`.
+- `notamesh_star`: the star effects of the component. The host tests check them (`star_tests`).
+- A new key in the secrets template: `api_encryption_key_star`.
+
+### Notes
+
+- `resume_effect` does not work for a turn-on from Home Assistant: HA adds the color mode, so ESPHome does not see a plain
+  turn-on. The star remembers its last effect itself, and also keeps it after a power loss.
+- After a cold start the star lights up at once, and Home Assistant sees it 5–32 s later. After one start of five, HA could
+  not send commands to the star for about 2 minutes; the cause is unknown.
+- Not measured: the current of the star.
+
 ## [0.0.7] - 2026-12-24
 
 The firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.

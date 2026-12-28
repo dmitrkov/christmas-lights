@@ -20,6 +20,22 @@ the same as FastLED `WS2811` in the original).
 The level shifter schematic is [level-shifter.svg](level-shifter.svg). The listings were checked on 2026-12-21;
 sellers change their pages, so compare the voltage and the chip (WS2811) before you buy.
 
+### Parts for the star
+
+These are examples of what fits, not the exact parts of the tested star. The listings were checked on 2026-12-28. You need
+one shell and about 1.5 m of a string: 13 pixels with a spacing of 10 cm.
+
+| Part | Note | Where |
+| --- | --- | --- |
+| Addressable string WS2812B, **5 V**, flat 3-wire cable, 10 LEDs per meter, from 5 m | the "Only … String" options have no controller, and you do not need one | [AliExpress](https://www.aliexpress.com/item/1005007775716031.html) |
+| Addressable string WS2812 / WS2811, **5 V**, 3-wire cable, spacing 10 cm, from 5 m | no controller needed | [AliExpress](https://www.aliexpress.com/item/1005009186124257.html) |
+| "Dream color" fairy lights, USB **5 V**, Bluetooth controller, from 5 m | cut off the controller; the listing does not name the chip, so check it first | [AliExpress](https://www.aliexpress.com/item/1005012636721413.html) |
+| Star tree topper, 18 or 22 cm, RGB with a remote control | use the shell, replace the LEDs | [AliExpress](https://www.aliexpress.com/item/1005013745048094.html) |
+| Five-pointed star tree topper, **220 V plug** | **the shell only**, see the warning | [AliExpress](https://www.aliexpress.com/item/1005003015655657.html) |
+
+**Warning: the last star runs from mains voltage.** Unplug it and remove all its original LEDs, the cable and the plug
+before you put the 5 V string inside. Never connect any part of the original wiring to the ESP32 or to the string.
+
 ## Pins
 
 | GPIO | Use | Note |
@@ -112,6 +128,7 @@ worked like this with an Arduino Nano: its VIN has a regulator, and its logic is
 | --- | --- | --- | --- | --- |
 | `christmas-lights-tree-150.yaml` | tree: 5 V "balls", 150, RGB | 6.76 V / 3 A | 1200 (temporary) | 6.5 / 8.6 / 7.0, 1 (measured) |
 | `christmas-lights-200.yaml` | "Garland 200": 12 V, 200, RGB | 12 V / 3 A | 3000 | 10.3 / 10.2 / 10.2, 1.2 (measured) |
+| `christmas-lights-star.yaml` | star: a piece of a 5 V string, 13, RGB | 5 V / 3 A | 500 | 16 / 11 / 15, 1 (not measured) |
 | `christmas-lights-bench.yaml` | 5 V "balls", 150, RGB | 6.76 V / 3 A | 3000 | 16 / 11 / 15, 1 |
 | `christmas-lights.yaml` | 12 V WS2811, 200 | 12 V / 3 A | 3000 | 6.67 / 4.58 / 6.25, 0.42 (not measured) |
 
@@ -173,6 +190,42 @@ Measured with a DC clamp meter on the garland plus wire, PSU 12 V, 200 pixels, e
 The model scaled from 5 V (6.67 / 4.58 / 6.25) was 1.5–2.2 times too low: full white would have drawn ~5–6 A. Again
 the channels together draw less than their sum, so a model from single-color measurements overestimates mixed
 colors.
+
+## Star
+
+A clear plastic tree topper that used to have plain white LEDs. Inside it is now a piece of a 5 V addressable string
+(RGB, one data line) with 13 pixels. The board, the pins and the level shifter are the same as for the garlands. For
+examples of a string and a shell, see [Parts for the star](#parts-for-the-star).
+
+![Star: pixel numbers](star-pixels.svg)
+
+- **Layout.** Five pixels in the tips (3, 5, 8, 7, 2), one in the center (1), five in an even ring opposite the valleys
+  (4, 11, 9, 6, 10) and one next to the holder (12). Pixel 13 is in the tail to the ESP and stays dark: it makes the
+  cable longer.
+- **Order.** The dashed line is the order along the string, not the shape of the wire. The data comes from the ESP, so
+  the firmware sees pixel 13 first: index = 13 − number in the drawing.
+- **Direction.** Connect the ESP to the end of the piece that was closer to the original controller (the data input).
+  From the other end the star does not light, and no setting can fix that.
+
+```text
+PSU 5 V (+) ──┬── Super Mini 5V
+              └── string +
+PSU (−) ── Super Mini GND ── string GND
+
+GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── DIN of pixel 13
+```
+
+- The board takes 5 V directly here, so no buck converter is needed.
+- **Do not power the board from an output that was made for a few LEDs.** The accessory output of a curtain light gave
+  about 5 V without a load, but it sagged under the board, and the star did not start.
+- Do not connect the PSU and the USB port of a computer at the same time: remove the 5 V before you flash over USB.
+
+**Your star has another layout?** Turn on the effect "Pixel order check": one point moves once a second. In this star it
+goes 1 → 4 → 11 → 9 → 6 → 10 → 12 → 3 → 5 → 8 → 7 → 2. If yours goes differently, change `segments` in
+`christmas-lights-star.yaml`. The effects need 12 points in this logical order.
+
+**Checked:** pixel order, colors (`channel_colors: RGB`), the dark tail, a cold start with the last effect, colors and
+effects from Home Assistant. **Not measured:** the current of the string. The limit of 500 mA uses the FastLED model.
 
 ## Wi-Fi
 

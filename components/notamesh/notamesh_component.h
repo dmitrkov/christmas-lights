@@ -5,6 +5,7 @@
 
 #include "engine.h"
 #include "night.h"
+#include "star.h"
 
 namespace esphome {
 namespace notamesh_esp {
@@ -22,9 +23,13 @@ class NotameshComponent : public Component {
   bool night_active() const { return this->night_active_; }
   void set_night_active(bool active) { this->night_active_ = active; }
 
+  // Star: set_colors (see star.h).
+  ::notamesh::Star &star() { return this->star_; }
+
  protected:
   ::notamesh::Engine engine_;
   ::notamesh::NightLight night_;
+  ::notamesh::Star star_;
   bool night_active_{false};
 };
 

@@ -1,0 +1,185 @@
+# Star tree topper: a clear plastic star with a piece of a 5 V addressable string inside, 13 pixels, 12 of them lit. The
+# board and the string share one 5 V supply. DIN goes through the AO3400A level shifter (docs/level-shifter.svg).
+# Pixel map: docs/star-pixels.svg; wiring: docs/hardware.md, section "Star".
+substitutions:
+  device_name: christmas-lights-star
+  friendly_name: "Tree star"
+  fw_version: "0.0.9"
+  led_pin: GPIO10
+  channel_colors: RGB      # checked: red / green / blue are correct
+  # FastLED current model for 5 V LEDs, not measured on this string. Set the ceiling below what your PSU can give.
+  ma_per_led_red: "16"
+  ma_per_led_green: "11"
+  ma_per_led_blue: "15"
+  idle_ma_per_led: "1"
+  max_current_ma: "500"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: 'id(star_engine).night().set_num_leds(notamesh::kStarPixels);'
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  level: DEBUG
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_star
+
+ota:
+  - platform: esphome
+    password: !secret ota_password_christmas_lights
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    password: !secret fallback_password
+
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [notamesh]
+
+notamesh:
+  id: star_engine
+
+globals:
+  - id: last_effect  # number in the effects list of the light; 0: none yet
+    type: uint32_t
+    restore_value: true  # the last effect survives a power loss
+    initial_value: "0"
+
+light:
+  # The whole string, only a source for the star. The first one from the ESP is pixel 13 of the drawing: it is in the
+  # tail and stays dark.
+  - platform: i2s_clockless_led_strip
+    id: strip
+    internal: true
+    pin: ${led_pin}
+    num_leds: 13
+    channel_colors: ${channel_colors}
+    gamma_correct: 1.0
+    restore_state: none
+    power_estimation:
+      ma_per_led_red: ${ma_per_led_red}
+      ma_per_led_green: ${ma_per_led_green}
+      ma_per_led_blue: ${ma_per_led_blue}
+      idle_ma_per_led: ${idle_ma_per_led}
+      max_current_ma: ${max_current_ma}
+
+  - platform: partition
+    id: star
+    name: "Star"
+    gamma_correct: 1.0  # as for the garlands: the default 2.8 would change the theme colors
+    # Order of the points: star_effects.h. Index in the string = 13 - number in the drawing; the comment has the number.
+    segments:
+      - { id: strip, from: 12, to: 12 }  # 1, center
+      - { id: strip, from: 9, to: 9 }    # 4, ring, clockwise from the upper left
+      - { id: strip, from: 2, to: 2 }    # 11
+      - { id: strip, from: 4, to: 4 }    # 9
+      - { id: strip, from: 7, to: 7 }    # 6
+      - { id: strip, from: 3, to: 3 }    # 10
+      - { id: strip, from: 1, to: 1 }    # 12, next to the holder
+      - { id: strip, from: 10, to: 10 }  # 3, tips, clockwise from the top
+      - { id: strip, from: 8, to: 8 }    # 5
+      - { id: strip, from: 5, to: 5 }    # 8
+      - { id: strip, from: 6, to: 6 }    # 7
+      - { id: strip, from: 11, to: 11 }  # 2
+    # Power on: the star lights up with the last effect and brightness.
+    restore_state:
+      state: ON
+    initial_state:
+      state: ON
+      effect: "Waves"
+    # Turned on without an effect: go back to the last one. resume_effect does not help here: HA adds the color mode to
+    # its turn-on, so ESPHome no longer sees a plain one. The delay lets the turn-on command finish.
+    on_state:
+      - lambda: |-
+          const uint32_t effect = id(star).get_current_effect_index();
+          if (id(star).remote_values.is_on() && effect != 0) id(last_effect) = effect;
+    on_turn_on:
+      - delay: 50ms
+      - lambda: |-
+          if (!id(star).remote_values.is_on() || id(star).get_current_effect_index() != 0 || id(last_effect) == 0) return;
+          auto call = id(star).turn_on();
+          call.set_effect(id(last_effect));
+          call.perform();
+    effects:
+      - notamesh_star: { name: "Demo", effect: demo }
+      - notamesh_night: { name: "Night light" }
+      - notamesh_star: { name: "Twinkle", effect: twinkle }
+      - notamesh_star: { name: "Run: beam", effect: beam }
+      - notamesh_star: { name: "Run: comet", effect: comet }
+      - notamesh_star: { name: "Waves", effect: waves }
+      - notamesh_star: { name: "Burst", effect: burst }
+      # A name starts with the kind of motion, so an automation can pick an effect by it.
+      - notamesh_star: { name: "Twinkle: frost", effect: frost }
+      - notamesh_star: { name: "Twinkle: embers", effect: ember }
+      - notamesh_star: { name: "Run: one stroke", effect: stroke }
+      - notamesh_star: { name: "Run: outline", effect: outline }
+      - notamesh_star: { name: "Run: carousel", effect: carousel }
+      - notamesh_star: { name: "Waves: swirl", effect: swirl }
+      - notamesh_star: { name: "Waves: flower", effect: flower }
+      - notamesh_star: { name: "Waves: heartbeat", effect: heartbeat }
+      - notamesh_star: { name: "Burst: firework", effect: rocket }
+      - notamesh_star: { name: "Burst: falling stars", effect: meteor }
+      # One point runs in the order of the segments: compare it with the drawing.
+      - addressable_scan: { name: "Pixel order check", move_interval: 1s }
+
+text:
+  - platform: template
+    id: star_colors
+    name: "Colors"
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    mode: text
+    max_length: 80
+    initial_value: "0A28C8,3C96FF,C8E6FF"  # "Winter night"
+    on_value:
+      then:
+        - lambda: |-
+            std::string rejected;
+            id(star_engine).star().set_colors(notamesh::parse_star_colors(x, &rejected));
+            if (!rejected.empty()) ESP_LOGW("notamesh", "Colors: rejected %s", rejected.c_str());
+
+number:
+  - platform: template
+    id: night_bri
+    name: "Night light brightness"
+    icon: mdi:brightness-4
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 5
+    unit_of_measurement: "%"
+    mode: slider
+    on_value:
+      then:
+        - lambda: 'id(star_engine).night().set_brightness_pct(x);'
+
+text_sensor:
+  - platform: template
+    id: fw
+    name: "Firmware version"
+    icon: mdi:tag-outline
+    entity_category: diagnostic
+    lambda: 'return {"${fw_version}"};'
+    update_interval: 1h

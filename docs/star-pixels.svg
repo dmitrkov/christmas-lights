@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 750" width="680" height="750" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Star: pixel numbers</title>
+  <desc id="d">Tips: 3 top, 5 right, 8 lower right, 7 lower left, 2 left. Center: 1. A ring opposite the valleys, evenly spaced: 4, 11, 9, 6, 10 clockwise from the upper left. 12 is at the bottom, next to the holder. Pixel 13 is in the tail to the ESP and stays dark.</desc>
+  <rect width="680" height="750" rx="12" fill="#ffffff"/>
+  <polygon points="340,45 414,228 611,242 460,369 508,561 340,456 172,561 220,369 69,242 266,228" fill="#f4f8fc" stroke="#5b7288" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="340" cy="330" r="64" fill="none" stroke="#d3dee8" stroke-width="2"/>
+
+  <!-- Order along the string: 1 … 13 → ESP -->
+  <polyline points="340,330 126,260 340,105 302,278 554,260 340,394 208,512 472,512 401,350 279,350 378,278 340,433 358,610 358,680" fill="none" stroke="#9fb3c5" stroke-width="2" stroke-dasharray="5 5"/>
+
+  <g fill="#ffd766" stroke="#a87400" stroke-width="2">
+    <circle cx="340" cy="330" r="17"/>
+    <circle cx="126" cy="260" r="17"/>
+    <circle cx="340" cy="105" r="17"/>
+    <circle cx="302" cy="278" r="17"/>
+    <circle cx="554" cy="260" r="17"/>
+    <circle cx="340" cy="394" r="17"/>
+    <circle cx="208" cy="512" r="17"/>
+    <circle cx="472" cy="512" r="17"/>
+    <circle cx="401" cy="350" r="17"/>
+    <circle cx="279" cy="350" r="17"/>
+    <circle cx="378" cy="278" r="17"/>
+    <circle cx="340" cy="433" r="17"/>
+  </g>
+  <circle cx="358" cy="610" r="17" fill="#d9dde1" stroke="#7a848d" stroke-width="2"/>
+  <rect x="313" y="680" width="90" height="40" rx="6" fill="#ffffff" stroke="#5b7288" stroke-width="2"/>
+
+  <g font-size="17" font-weight="600" text-anchor="middle" fill="#2b2100">
+    <text x="340" y="336">1</text>
+    <text x="126" y="266">2</text>
+    <text x="340" y="111">3</text>
+    <text x="302" y="284">4</text>
+    <text x="554" y="266">5</text>
+    <text x="340" y="400">6</text>
+    <text x="208" y="518">7</text>
+    <text x="472" y="518">8</text>
+    <text x="401" y="356">9</text>
+    <text x="279" y="356">10</text>
+    <text x="378" y="284">11</text>
+    <text x="340" y="439">12</text>
+    <text x="358" y="616">13</text>
+    <text x="358" y="706">ESP</text>
+  </g>
+  <text x="388" y="616" font-size="15" fill="#3c444b">dark (tail)</text>
+</svg>
