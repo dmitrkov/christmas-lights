@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "anim_math.h"
 #include "fl_fastled.h"
 
 namespace notamesh {
@@ -15,7 +16,6 @@ namespace {
 
 constexpr uint64_t kTurn = 65536;  // a full turn; the turn counter is 48.16
 
-constexpr uint16_t pct(uint32_t p) { return p * 65535 / 100; }
 constexpr uint16_t kFloor = pct(10) + 1;  // dim background that keeps the star shape visible; +1 gives 25 of 255, not 24
 
 // Geometry and paths of the lights for every layout (StarRing). The center has no angle.
@@ -52,20 +52,10 @@ bool is_center(uint8_t i) { return i == 0; }
 bool is_tip(uint8_t i) { return i >= 7; }
 
 uint64_t turns(uint64_t t, uint32_t period_ms) { return t * kTurn / period_ms; }
-uint16_t square(uint16_t x) { return scale16(x, x); }
 uint16_t above_floor(uint16_t x) { return lerp16by16(kFloor, 65535, x); }
 
 // 0 → 65535 → 0 in one turn, smooth.
 uint16_t swell(uint16_t phase) { return static_cast<uint16_t>(sin16(phase - 16384) + 32768); }
-
-// A flash: 0 until start, a linear rise, then a fade. The units are ms or shares of a turn.
-uint16_t pulse(uint32_t at, uint32_t start, uint32_t rise, uint32_t fade) {
-  if (at < start) return 0;
-  at -= start;
-  if (at < rise) return at * 65535 / rise;
-  const uint32_t faded = (at - rise) * 65535 / fade;
-  return faded >= 65535 ? 0 : square(65535 - faded);
-}
 
 // The color changes in the last 1/8 of a turn: the effects shape the level so that the point is dim then.
 StarDot dot(uint64_t turn, uint16_t level, uint16_t white = 0) {
@@ -113,12 +103,6 @@ StarDot burst(const Shape &s, uint64_t t, uint8_t i) {
   constexpr uint32_t kPeriod = 2600, kFlight = 700;
   const uint64_t local = t + kPeriod - scale16(kFlight, s.radius[i]);
   return dot(turns(local, kPeriod), above_floor(pulse(local % kPeriod, 0, 120, 1500)));
-}
-
-uint32_t hash(uint32_t x) {
-  x = (x ^ (x >> 16)) * 0x45D9F3Bu;
-  x = (x ^ (x >> 16)) * 0x45D9F3Bu;
-  return x ^ (x >> 16);
 }
 
 // Noise 0..65535; the values of inoise16 gather around the middle, so the middle half is stretched to the full range.

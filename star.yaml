@@ -3,6 +3,9 @@
 # christmas-lights-star.yaml): name, key, current, length of the string and the order of the points (segments, star_ring).
 # DIN goes through the AO3400A level shifter (docs/level-shifter.svg). Wiring: docs/hardware.md, section "Star".
 
+packages:
+  new_year: !include { file: new-year.yaml, vars: { engine: star_engine } }
+
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}

@@ -13,12 +13,45 @@
 namespace esphome {
 namespace notamesh_esp {
 
+// Brightness of the light for the frames, past the slider in HA: current_values is neither published nor saved, the chosen
+// value stays in remote_values.
+inline void set_frame_brightness(light::AddressableLight &it, light::LightState *state, float brightness) {
+  if (state->current_values.get_brightness() == brightness) return;
+  state->current_values.set_brightness(brightness);
+  it.update_state(state);
+}
+
+// New Year show: true means that it is running and has drawn the frame, so the effect skips its own. The show runs at full
+// brightness, the current limit still works. The frame goes through Color, not set_raw: the limit is counted from levels that
+// the previous frame has already dimmed, and a raw full frame would be dimmed more and more.
+inline bool draw_new_year(NotameshComponent *parent, light::AddressableLight &it, light::LightState *state,
+                          uint32_t *last_frame_ms) {
+  int32_t t;
+  const bool was_running = parent->new_year_running();
+  if (!parent->new_year_time(&t)) {
+    if (was_running) set_frame_brightness(it, state, state->remote_values.get_brightness());
+    return false;
+  }
+  set_frame_brightness(it, state, 1.0f);  // on every frame: a command from HA during the show restores the chosen one
+  const uint32_t now = millis();
+  if (now - *last_frame_ms < ::notamesh::kNewYearFrameMs) return true;
+  *last_frame_ms = now;
+  const uint16_t num_leds = parent->engine().num_leds();
+  for (int i = 0; i < it.size(); i++) {
+    const auto c = parent->star_light() ? ::notamesh::new_year_star(t, i) : ::notamesh::new_year_garland(t, i, num_leds);
+    it[i] = Color(c.r, c.g, c.b);
+  }
+  it.schedule_show();
+  return true;
+}
+
 class NotameshEffectBase : public light::AddressableLightEffect {
  public:
   explicit NotameshEffectBase(const char *name) : AddressableLightEffect(name) {}
   void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
 
   void apply(light::AddressableLight &it, const Color &current_color) override {
+    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
     auto &engine = this->parent_->engine();
     const uint32_t now = millis();
     if (!engine.started()) engine.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
@@ -31,6 +64,7 @@ class NotameshEffectBase : public light::AddressableLightEffect {
 
  protected:
   NotameshComponent *parent_{nullptr};
+  uint32_t new_year_frame_ms_{0};
 };
 
 class NotameshModeEffect : public NotameshEffectBase {
@@ -67,6 +101,7 @@ class NotameshNightEffect : public light::AddressableLightEffect {
   }
 
   void apply(light::AddressableLight &it, const Color &current_color) override {
+    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
     auto &night = this->parent_->night();
     const uint32_t now = millis();
     if (this->restart_) {
@@ -83,18 +118,23 @@ class NotameshNightEffect : public light::AddressableLightEffect {
  protected:
   NotameshComponent *parent_{nullptr};
   bool restart_{false};
+  uint32_t new_year_frame_ms_{0};
 };
 
 // Star effects: the light is a light.partition of 12 points in the logical order (see star_effects.h).
 class NotameshStarEffect : public light::AddressableLightEffect {
  public:
   explicit NotameshStarEffect(const char *name) : AddressableLightEffect(name) {}
-  void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
+  void set_parent(NotameshComponent *parent) {
+    this->parent_ = parent;
+    parent->set_star_light();
+  }
   void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::StarEffect>(effect); }
 
   void start() override { this->parent_->star().select(this->effect_); }
 
   void apply(light::AddressableLight &it, const Color &current_color) override {
+    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
     auto &star = this->parent_->star();
     const uint32_t now = millis();
     if (!star.started()) star.begin(static_cast<uint16_t>(random_uint32()), now);
@@ -108,6 +148,7 @@ class NotameshStarEffect : public light::AddressableLightEffect {
  protected:
   NotameshComponent *parent_{nullptr};
   ::notamesh::StarEffect effect_{::notamesh::StarEffect::kTwinkle};
+  uint32_t new_year_frame_ms_{0};
 };
 
 }  // namespace notamesh_esp

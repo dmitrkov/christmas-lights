@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include "anim_math.h"
+
 namespace notamesh {
 
 using namespace nmfl;
@@ -25,9 +27,6 @@ struct Glow {
 
 uint16_t lerp(uint16_t lo, uint16_t hi, uint16_t f) { return lo + ((static_cast<uint32_t>(hi - lo) * f) >> 16); }
 
-// A share in 16 bits: pct(40) = 40 %.
-constexpr uint16_t pct(uint32_t p) { return p * 65535 / 100; }
-
 // Phase of an oscillation with the period period_ms: a full turn is 65536.
 uint16_t phase(uint64_t t, uint32_t period_ms) { return ((t % period_ms) << 16) / period_ms; }
 
@@ -38,12 +37,6 @@ uint16_t wave(uint16_t theta) { return static_cast<uint16_t>(sin16(theta) + 3276
 uint16_t noise(uint32_t x, uint32_t y) {
   int32_t n = (static_cast<int32_t>(inoise16(x, y)) - 16384) * 2;
   return std::min<int32_t>(std::max<int32_t>(n, 0), 65535);
-}
-
-uint32_t hash(uint32_t x) {
-  x = (x ^ (x >> 16)) * 0x45D9F3Bu;
-  x = (x ^ (x >> 16)) * 0x45D9F3Bu;
-  return x ^ (x >> 16);
 }
 
 Glow embers(uint64_t t, uint16_t i) {

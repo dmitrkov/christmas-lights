@@ -3,6 +3,29 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.13] - 2026-12-29
+
+All the configs move to 0.0.13, the garlands too (from 0.0.5).
+
+### Added
+
+- **New Year show** on the garlands and the stars: a countdown from 23:59 on December 31, fireworks for a minute from
+  00:00, then the previous effect. It runs on top of the current effect, at full brightness and within `max_current_ma`.
+  Boards with the same time show it in step.
+- `new-year.yaml`: a new shared package with the time (NTP) and the show. `garland.yaml` and `star.yaml` include it, so copy
+  this file too.
+- Entities: "New Year countdown" (switch), "New Year rehearsal" (button), "Time synced" (binary sensor).
+- `new_year_tests` in the host tests.
+
+### Notes
+
+- **The switch "New Year countdown" is on by default.** Run a rehearsal first: the show ignores the brightness slider.
+- The list of effects is the same, so the saved effect does not shift after the update.
+- ESPHome leaves `CONFIG_LWIP_SNTP_MAX_SERVERS` at 1 on the ESP32, and then the second and the third `sntp` server do nothing.
+  `new-year.yaml` sets it to 3.
+- The show was rehearsed live on the 200 pixel garland with Star 13. The firmware also runs on the 150 pixel garland and Star
+  14, but the show was not watched there yet. Time zones other than ours are covered only by the host tests.
+
 ## [0.0.12] - 2026-12-28
 
 There were no public 0.0.10 and 0.0.11. The garland firmware is the same as in 0.0.5: `fw_version` stays 0.0.5.

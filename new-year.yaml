@@ -1,0 +1,65 @@
+# New Year show: exact time, a countdown from 23:59 and fireworks until 00:01 on top of the current effect.
+# garland.yaml and star.yaml include this package; engine is the id of the notamesh component.
+
+esp32:
+  framework:
+    sdkconfig_options:
+      # The default is 1, and ESPHome does not change it: without this the backup servers would silently do nothing.
+      CONFIG_LWIP_SNTP_MAX_SERVERS: "3"
+
+time:
+  - platform: sntp
+    id: ny_time
+    # ESPHome takes the time zone from the computer that builds the firmware. If the lights are in another one, set it:
+    # timezone: Europe/Kyiv
+    # To run without the internet, put a time server of your own network first.
+    servers:
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+      - 2.pool.ntp.org
+    on_time_sync:
+      - lambda: 'id(${engine}).new_year().set_utc_offset_s(ESPTime::timezone_offset());'
+    on_time:
+      # Fresh time two minutes before the New Year: the planned sync is once in 15 minutes.
+      - cron: "0 58 23 31 12 *"
+        then:
+          - lambda: 'id(${engine}).sync_clock();'
+
+switch:
+  - platform: template
+    id: ny
+    name: "New Year countdown"
+    icon: mdi:firework
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: 'id(${engine}).new_year().set_enabled(true);'
+    on_turn_off:
+      - lambda: 'id(${engine}).new_year().set_enabled(false);'
+
+button:
+  - platform: template
+    id: ny_test
+    name: "New Year rehearsal"
+    icon: mdi:timer-play-outline
+    entity_category: config
+    on_press:
+      - if:
+          condition:
+            time.has_time:
+          then:
+            - lambda: 'id(${engine}).new_year_rehearse();'
+          else:
+            - logger.log:
+                level: WARN
+                format: "Rehearsal: the time is not synced yet"
+
+binary_sensor:
+  - platform: template
+    id: ny_sync
+    name: "Time synced"
+    icon: mdi:clock-check-outline
+    entity_category: diagnostic
+    condition:
+      time.has_time:

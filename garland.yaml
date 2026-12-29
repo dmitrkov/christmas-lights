@@ -2,6 +2,9 @@
 # substitutions of its device config (christmas-lights.yaml, christmas-lights-bench.yaml, ...): name, color
 # order, current, length.
 
+packages:
+  new_year: !include { file: new-year.yaml, vars: { engine: garland_engine } }
+
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
