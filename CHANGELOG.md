@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.15] - 2026-12-31
+
+Only the stars change. There is no public 0.0.14. The garland firmware is the same: `fw_version` stays 0.0.13.
+
+### Added
+
+- The stars: "Power-on behavior" (select), as on the garlands: "Restore previous", "Turn on" or "Stay off".
+
+### Changed
+
+- **After a power loss the star goes back to its previous state**, and a star that was off stays dark. Before, it always
+  lit up. To get that back, choose "Turn on".
+
+### Notes
+
+- The state goes to flash once a minute. If you cut the power right after a change, the star can come back in the state
+  before it.
+- Both star configs compile, but this version has not run on a real star yet.
+
 ## [0.0.13] - 2026-12-29
 
 All the configs move to 0.0.13, the garlands too (from 0.0.5).

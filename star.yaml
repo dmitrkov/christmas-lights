@@ -13,6 +13,19 @@ esphome:
     - priority: -100
       then:
         - lambda: 'id(star_engine).night().set_num_leds(notamesh::kStarPixels);'
+        # "Power-on behavior": 0 = restore previous (the light is already restored), 1 = turn on, 2 = stay off.
+        - if:
+            condition:
+              lambda: 'return id(boot_policy).active_index().value_or(0) == 1;'
+            then:
+              - light.turn_on: star  # no effect here: on_turn_on brings back the last one
+        - if:
+            condition:
+              lambda: 'return id(boot_policy).active_index().value_or(0) == 2;'
+            then:
+              - light.turn_off:
+                  id: star
+                  transition_length: 0s
 
 esp32:
   board: esp32-c3-devkitm-1
@@ -71,9 +84,9 @@ light:
     name: "Star"
     gamma_correct: 1.0  # as for the garlands: the default 2.8 would change the theme colors
     # segments are in the device config (!extend star): 12 points in the order of star_effects.h.
-    # Power on: the star lights up with the last effect and brightness.
-    restore_state:
-      state: ON
+    # Power on: the state before the power loss (on or off, effect, brightness), then boot_policy. initial_state is only for
+    # the first start. The state goes to flash once a minute (flash_write_interval), so a newer change can be lost.
+    restore_state: all
     initial_state:
       state: ON
       effect: "Waves"
@@ -111,6 +124,17 @@ light:
       - notamesh_star: { name: "Burst: falling stars", effect: meteor }
       # One point runs in the order of the segments: compare it with the drawing.
       - addressable_scan: { name: "Pixel order check", move_interval: 1s }
+
+select:
+  - platform: template
+    id: boot_policy
+    name: "Power-on behavior"
+    icon: mdi:power-plug
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Restore previous", "Turn on", "Stay off"]  # the index is stored: append only
+    initial_option: "Restore previous"
 
 text:
   - platform: template

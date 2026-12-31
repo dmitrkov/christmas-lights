@@ -163,14 +163,16 @@ The animation is a simulation of Star 14, drawn from the frames of the real effe
 
 The star shows several theme colors at the same time, so it matches the lights below it.
 
-"Demo" shows all of them in turn, 2 minutes each. "Night light" is the same as for the garlands. After power-on the star
-lights up with its last effect.
+"Demo" shows all of them in turn, 2 minutes each. "Night light" is the same as for the garlands. After a
+power loss the star goes back to its previous state: a star that was off stays dark. The board saves the state once a
+minute, so a change made just before the power loss can be lost.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
 | Star | light | on/off, brightness, effect |
 | Colors | text | 1 to 7 colors, `RRGGBB` separated by commas, for example `E60000,00AA14,FFAA28` |
 | Night light brightness | number | 1–30 %, default 5 |
+| Power-on behavior | select | Restore previous (default) / Turn on, with the last effect / Stay off |
 | Firmware version | text sensor | state |
 
 An effect name starts with the kind of motion, so an automation can give the star the colors and the mood of the other
