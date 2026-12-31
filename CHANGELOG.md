@@ -20,7 +20,7 @@ Only the stars change. There is no public 0.0.14. The garland firmware is the sa
 
 - The state goes to flash once a minute. If you cut the power right after a change, the star can come back in the state
   before it.
-- Both star configs compile, but this version has not run on a real star yet.
+- All three options were tested on Star 13 by cutting the power. Star 14 runs the same firmware, but its power was not cut.
 
 ## [0.0.13] - 2026-12-29
 
