@@ -3,22 +3,17 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <vector>
 
+#include "colors.h"
 #include "fl_fastled.h"
 #include "star_effects.h"
 
 namespace notamesh {
 
-constexpr uint8_t kStarMaxColors = 7;
 constexpr uint32_t kStarFrameMs = 20;
 constexpr uint32_t kStarFadeMs = 2000;    // crossfade when the effect or the colors change
 constexpr uint32_t kStarDemoMs = 120000;  // time of one effect in "Demo"
-
-// RRGGBB colors (# is allowed), comma separated, up to kStarMaxColors. The rest goes to rejected (comma separated),
-// unless it is nullptr.
-std::vector<nmfl::CRGB> parse_star_colors(const std::string &text, std::string *rejected);
 
 class Star {
  public:

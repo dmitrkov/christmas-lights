@@ -1,7 +1,6 @@
 #include "star.h"
 
 #include <algorithm>
-#include <cctype>
 
 namespace notamesh {
 
@@ -22,30 +21,7 @@ CRGB paint(const StarDot &d, const std::vector<CRGB> &colors) {
   return out;
 }
 
-bool is_hex_color(const std::string &s) {
-  return s.size() == 6 && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isxdigit(c); });
-}
-
 }  // namespace
-
-std::vector<CRGB> parse_star_colors(const std::string &text, std::string *rejected) {
-  std::vector<CRGB> colors;
-  for (size_t from = 0; from <= text.size();) {
-    const size_t to = std::min(text.find(',', from), text.size());
-    std::string token = text.substr(from, to - from);
-    from = to + 1;
-    token.erase(std::remove_if(token.begin(), token.end(), [](unsigned char c) { return std::isspace(c); }), token.end());
-    if (token.empty()) continue;
-    const std::string hex = token[0] == '#' ? token.substr(1) : token;
-    if (is_hex_color(hex) && colors.size() < kStarMaxColors) {
-      colors.push_back(CRGB(static_cast<uint32_t>(std::stoul(hex, nullptr, 16))));
-    } else if (rejected != nullptr) {
-      if (!rejected->empty()) *rejected += ",";
-      *rejected += token;
-    }
-  }
-  return colors;
-}
 
 void Star::begin(uint16_t seed, uint32_t now_ms) {
   time_ms_ = seed * 1000u;  // a different pattern every time

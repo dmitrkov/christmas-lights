@@ -1,0 +1,37 @@
+# iDeal Led strip: 5 V, 186 pixels, 20 m, under a ceiling. The first five pixels from the board go down the wall, the last one is
+# not needed either: these six always stay dark. Wiring: docs/hardware.md, section "Strip".
+substitutions:
+  device_name: christmas-lights-strip
+  friendly_name: "LED strip"
+  fw_version: "0.0.16"
+  led_pin: GPIO10          # not 2-5: on the C3 they are half as strong after a boot, too weak for the AO3400A level shifter
+  strip_leds: "186"        # the whole strip, with the dark pixels
+  max_leds: "180"          # the lit part: the same number of pixels as in segments below
+  default_num_leds: "180"
+  cornice_first: "20"      # the part above the curtain, counted from the first lit pixel; 0 and 0 if you have none
+  cornice_last: "40"
+  channel_colors: RGB      # checked: red / green / blue are correct
+  # Current model of Star 14, the strip is the same. By this model 180 pixels on full white take about 7.4 A, but the PSU gives
+  # 2.1 A. The ceiling of 1.8 A leaves 0.3 A for the board. Set it below what your PSU can give.
+  ma_per_led_red: "16.7"
+  ma_per_led_green: "11.7"
+  ma_per_led_blue: "11.7"
+  idle_ma_per_led: "1"
+  max_current_ma: "1800"
+
+packages:
+  strip: !include strip.yaml
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_strip
+
+# "Auth Expired" in the log with a strong signal? Some Super Mini boards distort the signal at full power. Uncomment:
+# wifi:
+#   output_power: 8.5dB
+
+light:
+  - id: !extend garland
+    segments:
+      - { id: strip, from: 5, to: 184 }  # counted from 0: 0-4 (the wall) and 185 (the last one) are dark

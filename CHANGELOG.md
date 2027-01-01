@@ -3,6 +3,42 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.16] - 2027-01-01
+
+All the configs move to 0.0.16. The strip is new, the garlands and the stars get only fixes.
+
+### Added
+
+- **iDeal Led strip**: `christmas-lights-strip.yaml` and the shared package `strip.yaml`. It replaces the Bluetooth controller
+  of the strip and can do everything that a garland can. Only the pixels that you choose are lit, the rest always stay dark.
+- The strip: the 20 modes of the original controller, "Effect 01" to "Effect 10" and "Style 01" to "Style 10". They match a
+  recording of its data signal frame by frame. "Effect 01" is random: there the places of the colors and the share of dark
+  pixels match.
+- The strip: "Picture" gives every LED its own color and motion from Home Assistant. "Picture: stars", "Picture: segments"
+  and "Picture: breathing wave" are calm patterns in your colors, with a separate pattern for the part above a curtain.
+- Entities of the strip: "Colors", "Speed", "Reverse direction". "Power-on behavior" gets the option "Turn on".
+- `docs/hardware.md`: the wiring of the strip, and why a whole strip can be white and ignore commands.
+- `strip_tests` in the host tests.
+
+### Changed
+
+- The light on a part of a string and the return of the last effect moved from `star.yaml` to the new file `strip-part.yaml`.
+  Copy this file too.
+
+### Fixed
+
+- The stars: a plain color no longer changes to the last effect when you turn the star on or after a power loss.
+- The garlands: the New Year show was dark if only "Night light" had been on since the reboot.
+
+### Notes
+
+- Tested on a strip of 186 pixels. The fixes for the garlands and the stars are not tested on real ones yet.
+- The effects were recorded on 100 pixels. On 185 pixels only the segments of "Effect 10" and the bar of "Effect 05" were
+  compared with photos. We assume that the segments with tails ("Effect 07", "Effect 08") do not get longer.
+- There is no recording of the breathing and the flashes of "Picture", and of "Style 10" at a speed other than 50. They follow
+  similar effects.
+- On the ESP32-C3 do not use GPIO2-5 for the data: they are too weak for the AO3400A level shifter.
+
 ## [0.0.15] - 2026-12-31
 
 Only the stars change. There is no public 0.0.14. The garland firmware is the same: `fw_version` stays 0.0.13.

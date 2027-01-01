@@ -41,6 +41,7 @@ before you put the 5 V string inside. Never connect any part of the original wir
 | GPIO | Use | Note |
 | --- | --- | --- |
 | **10** | garland data (`led_pin`) | free, not a strapping pin |
+| 2–5 | do not use for data | after a boot they are half as strong as GPIO10, too weak for the AO3400A level shifter (`gpio_ll.h` of ESP-IDF) |
 | 2, 8, 9 | strapping pins, do not use | ESP32-C3 Datasheet, section Strapping Pins |
 | 8 | Super Mini on-board LED | board pinout |
 | 9 | BOOT button | board pinout |
@@ -130,6 +131,7 @@ worked like this with an Arduino Nano: its VIN has a regulator, and its logic is
 | `christmas-lights-200.yaml` | "Garland 200": 12 V, 200, RGB | 12 V / 3 A | 3000 | 10.3 / 10.2 / 10.2, 1.2 (measured) |
 | `christmas-lights-star-14.yaml` | Star 14: a piece of a 5 V string, 14, RGB | 5 V / 2.4 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured) |
 | `christmas-lights-star.yaml` | Star 13: a piece of a 5 V string, 13, RGB | 5 V / 3 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured on Star 14) |
+| `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186, 180 lit, RGB | 5 V / 2.1 A | 1800 | 16.7 / 11.7 / 11.7, 1 (measured on Star 14) |
 | `christmas-lights-bench.yaml` | 5 V "balls", 150, RGB | 6.76 V / 3 A | 3000 | 16 / 11 / 15, 1 |
 | `christmas-lights.yaml` | 12 V WS2811, 200 | 12 V / 3 A | 3000 | 6.67 / 4.58 / 6.25, 0.42 (not measured) |
 
@@ -264,9 +266,69 @@ uses the same model.
 **Checked on both stars:** pixel order, colors (`channel_colors: RGB`), the dark tail, colors and effects from Home
 Assistant.
 
+## Strip
+
+An iDeal Led strip: 5 V, 20 m, RGB, three wires (+, data, −). The ESP32 replaces its Bluetooth controller. The tested strip has
+186 pixels. The first five go down the wall to the controller and the last one is not needed, so these six stay dark.
+
+```text
+PSU 5 V (+) ──┬── strip +, at the start
+              └── Super Mini 5V (a wire of its own)
+PSU (−) ──┬── strip −, at the start
+          └── Super Mini GND
+
+GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── strip DATA (at the start only)
+```
+
+- **Check the voltage of your PSU first.** This wiring is only for a 5 V strip.
+- **Check the wires with a multimeter.** On our strips the wire with dots is +, the middle one is the data and the third one
+  is −.
+- **Do not power the strip through the board.** Both of them get their own wires from the PSU.
+- Connect the ground first. Do not send data to a strip without power: this can burn the input of the first pixel.
+- Solder only without power.
+
+### First start of the strip
+
+1. Flash the board over USB **without** the strip and the 5 V PSU.
+2. Set the effect None and the brightness to 10 %, turn the light off and wait a minute. Without this step the first start is
+   "Demo" at 100 %.
+3. Unplug the USB cable, then connect the strip and the PSU. After this flash only over Wi-Fi.
+4. Turn on red, green and blue at 10 %. Make sure that the colors are correct and that the right pixels are dark. If they are
+   not, change `segments` and set `max_leds` and `default_num_leds` to the number of lit pixels.
+5. Turn on white at 30 %, then at your usual brightness. Compare the start and the end of the strip.
+6. Measure the current, and set `max_current_ma` below what your PSU can give.
+
+### Yellow white at the end of the strip
+
+This is a voltage drop, not a defect. The tested strip gets power only at the start, as it did from the original controller. At
+10 % white is the same along the whole strip. At 100 % the end turns yellow, and the strip takes only 0.5 A, although the model
+counts 1.8 A: the thin wires limit the current. A higher `max_current_ma` does not help. To get an even white, connect 5 V and
+GND of the same PSU to the end of the strip too. Do not connect the data wire there. Then measure the current again.
+
+### The strip does not work
+
+| What you see | Cause and fix |
+| --- | --- |
+| the strip is dark | check the data wire, the common ground and the direction: the data goes into the end where the original controller was |
+| the whole strip is white and ignores commands | the data is distorted, see below |
+| about 1 V pulses on the data wire, but about 5 V without the strip | the input of the first pixel has burned out: cut this pixel off and connect the data to the next one |
+| flicker or wrong colors | check the level shifter and its pull-up to 5 V, make the data wire shorter |
+| the board drops off the network | see [Wi-Fi](#wi-fi) |
+
+We had a white strip that ignored commands, and there were three causes at once:
+
+- **The strip got its power through the board.** White at 100 % pulled 5 V down to 4.3 V and 3.3 V down to 2.7 V. The ESP32-C3
+  needs at least 3.0 V.
+- **The data went through GPIO4.** On the ESP32-C3, GPIO2–5, 18 and 19 start with half of the drive strength of the other pins,
+  and the 470 Ohm pull-up needs more than 10 mA. The falling edge took about 0.4 µs, so the pixels read a "0" as a "1". Use
+  GPIO10.
+- **The input of the first pixel had burned out.** It pulled the data wire down, and the signal did not go further.
+
+After these fixes the same level shifter as on the garlands and the stars drives the whole strip.
+
 ## Wi-Fi
 
 Some batches of the C3 Super Mini have poor Wi-Fi: the antenna is too close to the crystal. If the link is unstable
 at the installation site, first try `wifi: output_power: 8.5dB` in the device config. This is community experience,
-not ESPHome documentation, but it fixed one of our two star boards: at full power it never joined the network, with
-`Auth Expired` in the log and a strong signal (−48 dB).
+not ESPHome documentation, but it fixed one of our two star boards and the strip board: at full power they never joined the
+network, with `Auth Expired` in the log and a strong signal (−48 dB and −55 dB).

@@ -3,6 +3,10 @@
 #include <esp_sntp.h>
 #include <sys/time.h>
 
+#include <algorithm>
+#include <memory>
+
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 #include "names.h"
@@ -18,6 +22,42 @@ static int64_t utc_ms() {
   struct timeval tv;
   gettimeofday(&tv, nullptr);
   return static_cast<int64_t>(tv.tv_sec) * 1000 + tv.tv_usec / 1000;
+}
+
+// The picture of the strip in flash.
+struct StoredPicture {
+  static constexpr uint16_t MAX_DOTS = 300;
+  uint16_t count;
+  uint8_t dots[MAX_DOTS][4];  // R, G, B, motion
+};
+
+void NotameshComponent::setup() {
+  if (!this->strip_light_) return;
+  this->picture_pref_ = global_preferences->make_preference<StoredPicture>(fnv1_hash("notamesh_picture"));
+  auto stored = std::make_unique<StoredPicture>();
+  if (!this->picture_pref_.load(stored.get())) return;
+  std::vector<::notamesh::PictureDot> picture(std::min(stored->count, StoredPicture::MAX_DOTS));
+  for (size_t i = 0; i < picture.size(); i++) {
+    const uint8_t *d = stored->dots[i];
+    picture[i] = {nmfl::CRGB(d[0], d[1], d[2]), static_cast<::notamesh::Motion>(d[3])};
+  }
+  this->strip_.set_picture(std::move(picture));
+}
+
+void NotameshComponent::set_picture(const std::string &text) {
+  std::string rejected;
+  const auto picture = ::notamesh::parse_picture(text, StoredPicture::MAX_DOTS, &rejected);
+  if (!rejected.empty()) ESP_LOGW(TAG, "Picture: rejected %s", rejected.c_str());
+  auto stored = std::make_unique<StoredPicture>();
+  stored->count = picture.size();
+  for (size_t i = 0; i < picture.size(); i++) {
+    const auto &dot = picture[i];
+    const uint8_t d[4] = {dot.color.r, dot.color.g, dot.color.b, static_cast<uint8_t>(dot.motion)};
+    std::copy(d, d + 4, stored->dots[i]);
+  }
+  this->picture_pref_.save(stored.get());
+  ESP_LOGI(TAG, "Picture: %u LEDs", stored->count);
+  this->strip_.set_picture(picture);
 }
 
 void NotameshComponent::sync_clock() {

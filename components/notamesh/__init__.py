@@ -10,6 +10,7 @@ light:
       - notamesh_night: { name: "Night light" }
       - notamesh_mode: { name: "17 Plasma 1", mode: 17 }
       - notamesh_star: { name: "Waves", effect: waves }  # the star only: 12 points in the order of star_effects.h
+      - notamesh_strip: { name: "Effect 07", effect: effect_07 }  # the iDeal Led strip only
 """
 
 import esphome.codegen as cg
@@ -31,6 +32,14 @@ STAR_EFFECTS = {
          "heartbeat", "rocket", "meteor", "demo")
     )
 }
+# The numbers of StripEffect in strip_effects.h, in order.
+STRIP_EFFECTS = {
+    name: number
+    for number, name in enumerate(
+        (*(f"effect_{i:02}" for i in range(1, 11)), *(f"style_{i:02}" for i in range(1, 11)),
+         "picture_stars", "picture_segments", "picture_wave", "picture")
+    )
+}
 
 # esphome::notamesh_esp, not esphome::notamesh: otherwise, in YAML lambdas (using namespace esphome), the name
 # notamesh:: is ambiguous with the engine namespace ::notamesh.
@@ -40,6 +49,7 @@ NotameshModeEffect = notamesh_ns.class_("NotameshModeEffect", AddressableLightEf
 NotameshDemoEffect = notamesh_ns.class_("NotameshDemoEffect", AddressableLightEffect)
 NotameshNightEffect = notamesh_ns.class_("NotameshNightEffect", AddressableLightEffect)
 NotameshStarEffect = notamesh_ns.class_("NotameshStarEffect", AddressableLightEffect)
+NotameshStripEffect = notamesh_ns.class_("NotameshStripEffect", AddressableLightEffect)
 
 # Layout of the inner ring of the star: StarRing in star_effects.h.
 StarRing = cg.global_ns.namespace("notamesh").enum("StarRing", is_class=True)
@@ -121,4 +131,21 @@ async def notamesh_star_effect_to_code(config, effect_id):
     var = cg.new_Pvariable(effect_id, config[CONF_NAME])
     cg.add(var.set_parent(parent))
     cg.add(var.set_effect(STAR_EFFECTS[config[CONF_EFFECT]]))
+    return var
+
+
+@register_addressable_effect(
+    "notamesh_strip",
+    NotameshStripEffect,
+    "Strip",
+    {
+        cv.GenerateID(CONF_NOTAMESH_ID): cv.use_id(NotameshComponent),
+        cv.Required(CONF_EFFECT): cv.enum(STRIP_EFFECTS, lower=True),
+    },
+)
+async def notamesh_strip_effect_to_code(config, effect_id):
+    parent = await cg.get_variable(config[CONF_NOTAMESH_ID])
+    var = cg.new_Pvariable(effect_id, config[CONF_NAME])
+    cg.add(var.set_parent(parent))
+    cg.add(var.set_effect(STRIP_EFFECTS[config[CONF_EFFECT]]))
     return var

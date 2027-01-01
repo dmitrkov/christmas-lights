@@ -225,6 +225,17 @@ void test_parse_my_modes_long() {
   CHECK(parse_my_modes(text, nullptr).size() == 150);
 }
 
+// The New Year show takes the length from the engine, which may not have started yet: after a boot the night light or a strip
+// effect can be on.
+void test_num_leds_before_begin() {
+  Engine e;
+  CHECK(e.num_leds() == 200);
+  e.set_num_leds(150);
+  CHECK(e.num_leds() == 150);
+  e.set_num_leds(3);
+  CHECK(e.num_leds() == kMinLeds);
+}
+
 void test_num_leds_change_during_transition() {
   Rig r;
   r.run_until(1500);
@@ -397,6 +408,7 @@ int main() {
   RUN(test_parse_my_modes_garbage);
   RUN(test_parse_my_modes_empty);
   RUN(test_parse_my_modes_long);
+  RUN(test_num_leds_before_begin);
   RUN(test_num_leds_change_during_transition);
   RUN(test_rapid_select_mode);
   RUN(test_extreme_timings_soak);

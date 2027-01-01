@@ -89,6 +89,11 @@ add_executable(star_tests star_tests.cpp)
 target_link_libraries(star_tests PRIVATE notamesh_core)
 add_test(NAME star_tests COMMAND star_tests)
 
+# iDeal Led strip.
+add_executable(strip_tests strip_tests.cpp)
+target_link_libraries(strip_tests PRIVATE notamesh_core)
+add_test(NAME strip_tests COMMAND strip_tests)
+
 # New Year show.
 add_executable(new_year_tests new_year_tests.cpp)
 target_link_libraries(new_year_tests PRIVATE notamesh_core)

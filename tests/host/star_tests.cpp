@@ -72,7 +72,7 @@ struct Rig {
 
 void test_parse_accepts_hex_list() {
   std::string rejected;
-  const auto c = parse_star_colors(" #0a28C8, 3C96FF ,C8E6FF", &rejected);
+  const auto c = parse_colors(" #0a28C8, 3C96FF ,C8E6FF", &rejected);
   CHECK(rejected.empty());
   CHECK(c.size() == 3);
   CHECK(c.size() == 3 && c[0] == CRGB(0x0A28C8) && c[1] == CRGB(0x3C96FF) && c[2] == CRGB(0xC8E6FF));
@@ -80,17 +80,17 @@ void test_parse_accepts_hex_list() {
 
 void test_parse_rejects_garbage() {
   std::string rejected;
-  const auto c = parse_star_colors("FF0000,red,12345,1234567,,GG0000,00FF00", &rejected);
+  const auto c = parse_colors("FF0000,red,12345,1234567,,GG0000,00FF00", &rejected);
   CHECK(c.size() == 2);
   CHECK(rejected == "red,12345,1234567,GG0000");
-  CHECK(parse_star_colors("", nullptr).empty());
-  CHECK(parse_star_colors("#", nullptr).empty());
+  CHECK(parse_colors("", nullptr).empty());
+  CHECK(parse_colors("#", nullptr).empty());
 }
 
 void test_parse_keeps_seven_colors() {
   std::string rejected;
-  const auto c = parse_star_colors("010000,020000,030000,040000,050000,060000,070000,080000", &rejected);
-  CHECK(c.size() == kStarMaxColors);
+  const auto c = parse_colors("010000,020000,030000,040000,050000,060000,070000,080000", &rejected);
+  CHECK(c.size() == kMaxColors);
   CHECK(rejected == "080000");
 }
 

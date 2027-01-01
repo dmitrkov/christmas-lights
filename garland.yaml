@@ -16,10 +16,10 @@ esphome:
             auto &e = id(garland_engine).engine();
             // While the night light is on, demo settings do not touch the sensors; the engine publishes again after it.
             e.set_on_mode_change([](uint8_t m) {
-              if (!id(garland_engine).night_active()) id(effect_now).publish_state(notamesh::mode_name(m));
+              if (!id(garland_engine).engine_idle()) id(effect_now).publish_state(notamesh::mode_name(m));
             });
             e.set_on_palette_change([](uint8_t p) {
-              if (!id(garland_engine).night_active()) id(palette_now).publish_state(notamesh::palette_name(p));
+              if (!id(garland_engine).engine_idle()) id(palette_now).publish_state(notamesh::palette_name(p));
             });
             id(garland_engine).night().set_on_effect_change([](uint8_t n) {
               id(effect_now).publish_state(notamesh::night_effect_name(n));

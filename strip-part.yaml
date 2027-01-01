@@ -1,0 +1,54 @@
+# A light on a part of a string: only the pixels in the segments of the light ${part} (light.partition) are lit, the rest stay
+# dark, both in the effects and with a plain color. star.yaml and strip.yaml include this package; part is the id of the light
+# that Home Assistant sees.
+
+globals:
+  - id: last_effect  # number in the effects list of the light; 0: a plain color
+    type: uint32_t
+    restore_value: true  # the last effect survives a power loss
+    initial_value: "0"
+
+light:
+  # The whole string, only a source. The pixels outside of the segments are in the tail or on the way to the ESP.
+  - platform: i2s_clockless_led_strip
+    id: strip
+    internal: true
+    pin: ${led_pin}
+    num_leds: ${strip_leds}
+    channel_colors: ${channel_colors}
+    gamma_correct: 1.0
+    restore_state: none
+    power_estimation:
+      ma_per_led_red: ${ma_per_led_red}
+      ma_per_led_green: ${ma_per_led_green}
+      ma_per_led_blue: ${ma_per_led_blue}
+      idle_ma_per_led: ${idle_ma_per_led}
+      max_current_ma: ${max_current_ma}
+
+  - id: !extend ${part}
+    # Turned on without an effect: go back to the last one. resume_effect does not help here: HA adds the color mode to
+    # its turn-on, so ESPHome no longer sees a plain one. A plain color stays plain: it was on before the light went off or
+    # lost power, or the light was turned on with a new color. The delay lets the turn-on command finish; a second command in
+    # that time (the brightness, for example) does not cancel the effect.
+    on_state:
+      - lambda: |-
+          static bool was_on = true;  // after a boot: lit without an effect means that it was like this before
+          static uint32_t lit_at = millis() - 1000;
+          static uint32_t before = 0;  // the effect before this change: if it is gone while the light is on, it was turned off on purpose
+          static float color[4] = {};
+          const auto &v = id(${part}).remote_values;
+          const float now[4] = {v.get_color_brightness(), v.get_red(), v.get_green(), v.get_blue()};
+          const uint32_t effect = id(${part}).get_current_effect_index();
+          if (!was_on) lit_at = millis();
+          const bool resuming = effect == 0 && before == 0 && millis() - lit_at < 100 && std::equal(now, now + 4, color);
+          if (v.is_on() && !resuming) id(last_effect) = effect;
+          was_on = v.is_on();
+          before = effect;
+          std::copy(now, now + 4, color);
+    on_turn_on:
+      - delay: 50ms
+      - lambda: |-
+          if (!id(${part}).remote_values.is_on() || id(${part}).get_current_effect_index() != 0 || id(last_effect) == 0) return;
+          auto call = id(${part}).turn_on();
+          call.set_effect(id(last_effect));
+          call.perform();

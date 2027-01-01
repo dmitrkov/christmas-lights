@@ -13,6 +13,8 @@ brightness, effects, demo modes, timings, palettes.
 - Works without HA: after power-on it starts the demo on its own.
 - A second device, a [star tree topper](#star-tree-topper): 12 pixels, 15 effects that follow the shape of the star, and
   colors that an automation can set.
+- A third device, an [iDeal Led strip](#ideal-led-strip) without its Bluetooth controller: the 20 original modes, pictures
+  made of single LEDs, and everything that a garland can do.
 - A [New Year show](#new-year-show): a countdown of the last minute and fireworks at midnight, in step on all the boards.
 - The ported code is checked against the original byte for byte: host tests run the original 4.3 code and the port
   side by side and compare every frame.
@@ -39,7 +41,10 @@ The parts list with links, wiring and current calibration are in [docs/hardware.
 | `christmas-lights-star-14.yaml` | **Star 14**, the recommended star tree topper: 5 V, 14 pixels, measured current model |
 | `christmas-lights-star.yaml` | Star 13, a star tree topper with another layout: 5 V, 13 pixels |
 | `star.yaml` | shared package of the stars; they do not use `garland.yaml` |
-| `new-year.yaml` | exact time and the New Year show, used by both packages |
+| `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186 pixels, 180 of them lit, PSU 5 V / 2.1 A |
+| `strip.yaml` | shared package of the strips, on top of `garland.yaml` |
+| `strip-part.yaml` | a light on a part of a string, used by the stars and the strips |
+| `new-year.yaml` | exact time and the New Year show, used by all the packages |
 
 Make your own config from one of these: set the name, `channel_colors`, the number of pixels and the current model
 in `substitutions`. **Measure the current of your garland** before you run full white or the demo at 100 %
@@ -107,7 +112,7 @@ Assistant is not needed.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
-| New Year countdown | switch | the show on December 31, on by default |
+| New Year countdown | switch | the show on December 31, on by default (off on a strip: the show is drawn for a tree) |
 | New Year rehearsal | button | the same show now: the countdown starts with the next minute. Boards that get the command in the same minute run together |
 | Time synced | binary sensor | without the exact time there is no show |
 
@@ -192,6 +197,57 @@ lights. The entity IDs below are for Star 13; for Star 14 they start with `tree_
 The pixel map, the wiring and what to do if your star has another layout: [docs/hardware.md](docs/hardware.md#star).
 Examples of parts with links: [Parts for the star](docs/hardware.md#parts-for-the-star).
 
+## iDeal Led strip
+
+A 5 V addressable strip that was sold with a Bluetooth controller for the iDeal Led app. The ESP32 replaces the controller.
+The strip can do everything that a garland can: "Demo", "Night light", the single notamesh effects, the palettes and the demo
+modes. It also has its own effects:
+
+| Effect | What you see |
+| --- | --- |
+| Effect 01 | random sparks over colored segments |
+| Effect 02 | each color fills the strip from the end |
+| Effect 03 | the colors fill the strip from the edges, then from the middle |
+| Effect 04 | one dot of every color runs along the strip |
+| Effect 05 | a bar as long as half of the strip |
+| Effect 06 | dots run to the start and stack up |
+| Effect 07, Effect 08 | segments with tails, soft segments |
+| Effect 09, Effect 10 | a gradient, solid segments |
+| Style 01 | a plain color |
+| Style 02 to Style 08 | halves, stacking, segments, dots and a bar in the first color over the second |
+| Style 09, Style 10 | breathing and flashes, the two colors take turns |
+| Picture: stars, Picture: segments, Picture: breathing wave | calm patterns in your colors |
+| Picture | your own color and motion for every LED |
+
+"Effect" and "Style" are the 20 modes of the original controller. They were recreated from a recording of its data signal. Their
+names are the same as in the `ideal_led` integration for Home Assistant. An automation that sets the effect by name needs only
+the new entity ID.
+
+| Entity | Type | What it does |
+| --- | --- | --- |
+| Strip | light | on/off, brightness, effect |
+| Colors | text | 1 to 7 colors, `RRGGBB` separated by commas. "Effect" takes all of them, "Style" the first two |
+| Speed | number | 0-100, for the original effects |
+| Reverse direction | switch | for the original effects |
+| Power-on behavior | select | Restore previous (default), the options of the garland, or Turn on, with the last effect |
+
+The action `set_picture` sets the picture. The strip keeps it after a power loss:
+
+```yaml
+action: esphome.christmas_lights_strip_set_picture
+data:
+  picture: "#FF0000*3, #FFFFFF:breathe, off*2, #00FF00:flash"
+```
+
+An entry is a color or `off`. After `:` comes the motion: `breathe` or `flash`. After `*` comes the number of LEDs in a row. The
+rest of the strip stays dark.
+
+In the device config, `segments` sets which pixels are lit. `cornice_first` and `cornice_last` set the part above a curtain:
+it gets its own pattern in the three ready pictures.
+
+The wiring, the checks before the first start and what to do if the strip is white and ignores commands:
+[docs/hardware.md](docs/hardware.md#strip).
+
 ## Host tests
 
 The tests need GCC, CMake and Ninja (on Windows, for example, WinLibs MinGW-w64).
@@ -206,7 +262,8 @@ The tests compare the frames of the port with a reference run of the original no
 (`tests/reference`), byte for byte. The effect list `garland-effects.yaml` and the palette list
 `garland-palettes.yaml` are generated by `tests/host/dump_effects` from `components/notamesh`; the test
 `yaml_effects_match` checks that they stay in sync. `star_tests` checks the star: the paths of the lights, the symmetry of
-the rays and that no effect flashes. `new_year_tests` checks the New Year show: the moment of midnight in different time
+the rays and that no effect flashes. `strip_tests` compares the effects of the strip with frames from the recording of the
+original controller. `new_year_tests` checks the New Year show: the moment of midnight in different time
 zones, the countdown and the fireworks.
 
 ## Documents

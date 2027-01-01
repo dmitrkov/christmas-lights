@@ -37,7 +37,8 @@ class Engine {
 
   const nmfl::CRGB *leds() const { return state_.leds.data(); }
   uint16_t max_leds() const { return max_leds_; }
-  uint16_t num_leds() const { return state_.num_leds; }
+  // Before begin(): the requested length. The New Year show also runs when the engine has not drawn anything yet.
+  uint16_t num_leds() const { return started_ ? state_.num_leds : requested_leds_ < kMinLeds ? kMinLeds : requested_leds_; }
 
   // = SetMode() of 4.3: demo paused, smooth transition to mode (or immediate if smooth transition is off).
   void select_mode(uint8_t mode);

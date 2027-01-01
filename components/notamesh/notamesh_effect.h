@@ -1,5 +1,6 @@
 // ESPHome light effects: "Demo" and the single effects 0..121 on top of the notamesh engine, "Night light" on top of
-// NightLight, the star effects on top of Star. The engine wrappers use one engine, so a switch from HA goes through the smooth transition, as in the demo.
+// NightLight, the star effects on top of Star, the strip effects on top of Strip. The engine wrappers use one engine, so a
+// switch from HA goes through the smooth transition, as in the demo.
 #pragma once
 
 #include <algorithm>
@@ -92,11 +93,11 @@ class NotameshNightEffect : public light::AddressableLightEffect {
   void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
 
   void start() override {
-    this->parent_->set_night_active(true);
+    this->parent_->set_engine_idle(true);
     this->restart_ = true;  // the real start is on the first frame: after a power-on restore, the settings come later
   }
   void stop() override {
-    this->parent_->set_night_active(false);
+    this->parent_->set_engine_idle(false);
     AddressableLightEffect::stop();
   }
 
@@ -148,6 +149,43 @@ class NotameshStarEffect : public light::AddressableLightEffect {
  protected:
   NotameshComponent *parent_{nullptr};
   ::notamesh::StarEffect effect_{::notamesh::StarEffect::kTwinkle};
+  uint32_t new_year_frame_ms_{0};
+};
+
+// Original effects and pictures of an iDeal Led strip (see strip.h).
+class NotameshStripEffect : public light::AddressableLightEffect {
+ public:
+  explicit NotameshStripEffect(const char *name) : AddressableLightEffect(name) {}
+  void set_parent(NotameshComponent *parent) {
+    this->parent_ = parent;
+    parent->set_strip_light();
+  }
+  void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::StripEffect>(effect); }
+
+  void start() override {
+    this->parent_->set_engine_idle(true);
+    this->parent_->strip().select(this->effect_);
+  }
+  void stop() override {
+    this->parent_->set_engine_idle(false);
+    AddressableLightEffect::stop();
+  }
+
+  void apply(light::AddressableLight &it, const Color &current_color) override {
+    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
+    auto &strip = this->parent_->strip();
+    const uint32_t now = millis();
+    if (!strip.started()) strip.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
+    if (!strip.tick(now)) return;
+    const auto *leds = strip.leds();
+    const int n = std::min<int>(it.size(), strip.max_leds());
+    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
+    it.schedule_show();
+  }
+
+ protected:
+  NotameshComponent *parent_{nullptr};
+  ::notamesh::StripEffect effect_{::notamesh::StripEffect::kEffect01};
   uint32_t new_year_frame_ms_{0};
 };
 
