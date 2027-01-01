@@ -31,7 +31,21 @@ struct StoredPicture {
   uint8_t dots[MAX_DOTS][4];  // R, G, B, motion
 };
 
+// The list of the gallery in flash.
+struct StoredGallery {
+  uint16_t interval_s;
+  char items[400];
+};
+
 void NotameshComponent::setup() {
+#ifdef USE_NOTAMESH_GALLERY
+  this->gallery_pref_ = global_preferences->make_preference<StoredGallery>(fnv1_hash("notamesh_gallery"));
+  auto show = std::make_unique<StoredGallery>();
+  if (this->gallery_pref_.load(show.get())) {
+    show->items[sizeof(show->items) - 1] = '\0';
+    this->gallery_.play(show->items, show->interval_s, nullptr);
+  }
+#endif
   if (!this->strip_light_) return;
   this->picture_pref_ = global_preferences->make_preference<StoredPicture>(fnv1_hash("notamesh_picture"));
   auto stored = std::make_unique<StoredPicture>();
@@ -59,6 +73,24 @@ void NotameshComponent::set_picture(const std::string &text) {
   ESP_LOGI(TAG, "Picture: %u LEDs", stored->count);
   this->strip_.set_picture(picture);
 }
+
+#ifdef USE_NOTAMESH_GALLERY
+bool NotameshComponent::play_gallery(const std::string &items, int interval_s) {
+  std::string rejected;
+  const uint16_t interval = clamp(interval_s, 0, 65535);
+  const bool known = this->gallery_.play(items, interval, &rejected);
+  if (!rejected.empty()) ESP_LOGW(TAG, "Gallery: there is no %s", rejected.c_str());
+  if (!known) return false;
+  ESP_LOGI(TAG, "Gallery: %s, %u s each", items.c_str(), interval);
+  auto stored = std::make_unique<StoredGallery>();
+  stored->interval_s = interval;
+  // After a power loss a list that is too long starts with the pictures that fit
+  const std::string fitting = ::notamesh::fit_items(items, sizeof(stored->items) - 1);
+  std::copy(fitting.begin(), fitting.end(), stored->items);
+  this->gallery_pref_.save(stored.get());
+  return true;
+}
+#endif
 
 void NotameshComponent::sync_clock() {
   // component.update of sntp does nothing on the ESP32, so ask the client itself.

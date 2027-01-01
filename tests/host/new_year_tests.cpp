@@ -2,8 +2,10 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <string>
 
 #include "check.h"
+#include "curtain_effects.h"
 #include "new_year.h"
 #include "star_effects.h"
 
@@ -193,18 +195,10 @@ void fade_out() {
   for (uint8_t i = 0; i < kStarPixels; i++) CHECK(sum(new_year_star(59999, i)) <= 2);
 }
 
-// The whole garland together does not flash more than twice a second.
-void no_strobe() {
-  constexpr uint16_t n = 150;
-  constexpr int kFrames = 120000 / 20;
-  static int total[kFrames];
-  int peak = 0;
-  for (int f = 0; f < kFrames; f++) {
-    total[f] = 0;
-    for (uint16_t i = 0; i < n; i++) total[f] += sum(new_year_garland(-60000 + f * 20, i, n));
-    peak = std::max(peak, total[f]);
-  }
-  for (int from = 0; from + 50 < kFrames; from++) {
+// All the light together (total is per frame, every 20 ms) does not flash more than twice a second.
+bool calm(const int *total, int frames) {
+  const int peak = *std::max_element(total, total + frames);
+  for (int from = 0; from + 50 < frames; from++) {
     // A flash is a swing from 40 to 60 % of the peak; a single threshold would count the crackle around it.
     int flashes = 0;
     bool dark = total[from] < peak * 2 / 5;
@@ -215,13 +209,122 @@ void no_strobe() {
         flashes++;
       }
     }
-    CHECK(flashes <= 2);
+    if (flashes > 2) return false;
   }
+  return true;
+}
+
+void no_strobe() {
+  constexpr uint16_t n = 150;
+  constexpr int kFrames = 120000 / 20;
+  static int total[kFrames];
+  for (int f = 0; f < kFrames; f++) {
+    total[f] = 0;
+    for (uint16_t i = 0; i < n; i++) total[f] += sum(new_year_garland(-60000 + f * 20, i, n));
+  }
+  CHECK(calm(total, kFrames));
+}
+
+// ---- Curtain: a grid of 20 x 20, string by string, top to bottom ----
+
+struct Curtain {
+  CRGB leds[kCurtainLeds];
+  explicit Curtain(int32_t t) { new_year_curtain(t, leds); }
+  const CRGB &at(int column, int row) const { return leds[column * kCurtainSize + row]; }
+  int total() const {
+    int out = 0;
+    for (const CRGB &c : leds) out += sum(c);
+    return out;
+  }
+};
+
+// The filling is the same as on a garland: the top of the curtain and the top of the tree get yellow together.
+void curtain_fills_with_the_tree() {
+  for (int32_t t = -60000; t < -10000; t += 770) {
+    const Curtain c(t);
+    for (int column : {0, 7, 19})
+      for (int row = 0; row < 20; row++) CHECK(c.at(column, row) == new_year_garland(t, 19 - row, 20));
+  }
+  const Curtain half(-30000 + 60);
+  CHECK(gold(half.at(3, 19)) && gold(half.at(3, 11)) && !gold(half.at(3, 8)) && half.at(3, 0).b > 100);
+}
+
+// A digit in the middle of the grid: "#" is white.
+std::string digits(int32_t t, int row) {
+  const Curtain c(t);
+  std::string out;
+  for (int column = 0; column < 20; column++) out += c.at(column, row).b > 100 ? '#' : '.';
+  return out;
+}
+
+void curtain_counts_down() {
+  CHECK(digits(-10001, 9) == "....................");  // no digits before the last ten seconds
+  CHECK(digits(-10000 + 60, 3) == "...##......######...");  // "10"
+  CHECK(digits(-10000 + 60, 9) == "...##....##......##.");
+  CHECK(digits(-10000 + 60, 15) == ".######....######...");
+  CHECK(digits(-7000 + 60, 3) == ".....##########.....");  // "7": not mirrored and not upside down
+  CHECK(digits(-7000 + 60, 5) == ".............##.....");
+  CHECK(digits(-7000 + 60, 15) == ".......##...........");
+  std::string before;
+  for (int second = 10; second > 0; second--) {
+    std::string now, later;
+    for (int row = 0; row < 20; row++) {
+      now += digits(-second * 1000, row);
+      later += digits(-second * 1000 + 999, row);
+    }
+    CHECK(now == later && now != before);  // a digit stays for exactly its second
+    before = now;
+  }
+}
+
+// A digit is readable on any background, also at the moment of a beat.
+void curtain_digits_stand_out() {
+  for (int32_t t = -10000; t < 0; t += 20) {
+    const Curtain c(t);
+    int digit = 1000, back = 0;
+    for (const CRGB &p : c.leds) (p.b > 100 ? digit : back) = p.b > 100 ? std::min(digit, sum(p)) : std::max(back, sum(p));
+    CHECK(digit > 4 * back);
+  }
+}
+
+// At 00:00 a white wave goes from top to bottom, as on a tree.
+void curtain_boom() {
+  CHECK(white(Curtain(80).at(4, 0)) && gold(Curtain(80).at(4, 19)));
+  CHECK(white(Curtain(960).at(4, 19)));
+}
+
+// An explosion is a circle around the rocket; between the explosions the curtain is not empty.
+void curtain_fireworks() {
+  for (int32_t t = 2000; t < 57000; t += 100) {
+    const Curtain c(t);
+    int lit = 0, columns = 0;
+    for (int column = 0; column < 20; column++) {
+      int here = 0;
+      for (int row = 0; row < 20; row++) here += sum(c.at(column, row)) > 150;
+      lit += here;
+      columns += here > 0;
+    }
+    CHECK(lit >= 10 && columns >= 4);
+  }
+  for (const CRGB &p : Curtain(59999).leds) CHECK(sum(p) <= 2);
+}
+
+void curtain_no_strobe() {
+  constexpr int kFrames = 120000 / 20;
+  static int total[kFrames];
+  for (int f = 0; f < kFrames; f++) total[f] = Curtain(-60000 + f * 20).total();
+  CHECK(calm(total, kFrames));
 }
 
 }  // namespace
 
 int main() {
+  RUN(curtain_fills_with_the_tree);
+  RUN(curtain_counts_down);
+  RUN(curtain_digits_stand_out);
+  RUN(curtain_boom);
+  RUN(curtain_fireworks);
+  RUN(curtain_no_strobe);
   RUN(midnight);
   RUN(other_time_zones);
   RUN(clock_not_set);

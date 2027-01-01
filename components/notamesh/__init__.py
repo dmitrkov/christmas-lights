@@ -11,6 +11,8 @@ light:
       - notamesh_mode: { name: "17 Plasma 1", mode: 17 }
       - notamesh_star: { name: "Waves", effect: waves }  # the star only: 12 points in the order of star_effects.h
       - notamesh_strip: { name: "Effect 07", effect: effect_07 }  # the iDeal Led strip only
+      - notamesh_curtain: { name: "Effect 07", effect: effect_07 }  # the iDeal Led curtain only, a grid of 20 x 20
+      - notamesh_gallery: { name: "Gallery" }  # the curtain only: the pictures from the list of play_gallery
 """
 
 import esphome.codegen as cg
@@ -40,6 +42,8 @@ STRIP_EFFECTS = {
          "picture_stars", "picture_segments", "picture_wave", "picture")
     )
 }
+# The numbers of CurtainEffect in curtain_effects.h, in order; there is no effect 09.
+CURTAIN_EFFECTS = {f"effect_{i:02}": number for number, i in enumerate((*range(1, 9), 10, 11, 12))}
 
 # esphome::notamesh_esp, not esphome::notamesh: otherwise, in YAML lambdas (using namespace esphome), the name
 # notamesh:: is ambiguous with the engine namespace ::notamesh.
@@ -50,6 +54,8 @@ NotameshDemoEffect = notamesh_ns.class_("NotameshDemoEffect", AddressableLightEf
 NotameshNightEffect = notamesh_ns.class_("NotameshNightEffect", AddressableLightEffect)
 NotameshStarEffect = notamesh_ns.class_("NotameshStarEffect", AddressableLightEffect)
 NotameshStripEffect = notamesh_ns.class_("NotameshStripEffect", AddressableLightEffect)
+NotameshCurtainEffect = notamesh_ns.class_("NotameshCurtainEffect", AddressableLightEffect)
+NotameshGalleryEffect = notamesh_ns.class_("NotameshGalleryEffect", AddressableLightEffect)
 
 # Layout of the inner ring of the star: StarRing in star_effects.h.
 StarRing = cg.global_ns.namespace("notamesh").enum("StarRing", is_class=True)
@@ -148,4 +154,38 @@ async def notamesh_strip_effect_to_code(config, effect_id):
     var = cg.new_Pvariable(effect_id, config[CONF_NAME])
     cg.add(var.set_parent(parent))
     cg.add(var.set_effect(STRIP_EFFECTS[config[CONF_EFFECT]]))
+    return var
+
+
+@register_addressable_effect(
+    "notamesh_curtain",
+    NotameshCurtainEffect,
+    "Curtain",
+    {
+        cv.GenerateID(CONF_NOTAMESH_ID): cv.use_id(NotameshComponent),
+        cv.Required(CONF_EFFECT): cv.enum(CURTAIN_EFFECTS, lower=True),
+    },
+)
+async def notamesh_curtain_effect_to_code(config, effect_id):
+    parent = await cg.get_variable(config[CONF_NOTAMESH_ID])
+    var = cg.new_Pvariable(effect_id, config[CONF_NAME])
+    cg.add(var.set_parent(parent))
+    cg.add(var.set_effect(CURTAIN_EFFECTS[config[CONF_EFFECT]]))
+    return var
+
+
+@register_addressable_effect(
+    "notamesh_gallery",
+    NotameshGalleryEffect,
+    "Gallery",
+    {
+        cv.GenerateID(CONF_NOTAMESH_ID): cv.use_id(NotameshComponent),
+    },
+)
+async def notamesh_gallery_effect_to_code(config, effect_id):
+    # The gallery and the night light of the curtain are only in a firmware with this effect
+    cg.add_define("USE_NOTAMESH_GALLERY")
+    parent = await cg.get_variable(config[CONF_NOTAMESH_ID])
+    var = cg.new_Pvariable(effect_id, config[CONF_NAME])
+    cg.add(var.set_parent(parent))
     return var

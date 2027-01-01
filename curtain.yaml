@@ -1,0 +1,105 @@
+# Shared package of an iDeal Led curtain on an ESP32-C3 Super Mini: everything that the garland from garland.yaml can do, plus 11
+# simple effects of the original controller and a gallery of pictures. The values of one curtain are in its device config
+# (christmas-lights-curtain.yaml). The part that is shared with the strips is in ideal-led.yaml.
+# The curtain effects draw a grid of 20 x 20: string by string from left to right, top to bottom, all in the same direction. The
+# garland effects follow the same wire, string by string.
+# DIN goes through the AO3400A level shifter (docs/level-shifter.svg). Do not power the curtain through the board
+# (docs/hardware.md, section "Curtain").
+
+substitutions:
+  strip_leds: "400"
+  max_leds: "400"
+  default_num_leds: "400"
+
+packages:
+  ideal_led: !include { file: ideal-led.yaml, vars: { player: curtain, colors: "FF0000,FF8000,FFFF00,00FF00,00FFFF,0000FF,8000FF" } }
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(garland_engine).gallery().set_on_item([](const std::string &item) {
+              id(effect_now).publish_state(id(garland).get_effect_name().str());
+              id(palette_now).publish_state("—");
+              id(gallery_now).publish_state(item);
+            });
+            id(garland_engine).curtain_night().set_on_effect_change([](uint8_t n) {
+              id(effect_now).publish_state(notamesh::curtain_night_name(n));
+              id(palette_now).publish_state("—");
+            });
+
+# The night light of the curtain is made of warm pictures of the gallery (curtain_night.h). The bits are in the order of
+# curtain_night.cpp.
+script:
+  - id: !extend apply_settings
+    then:
+      - lambda: |-
+          auto &night = id(garland_engine).curtain_night();
+          if (!std::isnan(id(num_leds).state)) night.set_num_leds(id(num_leds).state);
+          if (!std::isnan(id(night_bri).state)) night.set_brightness_pct(id(night_bri).state);
+          night.set_enabled(id(night_embers).state | id(night_breath).state << 1 | id(night_waves).state << 2 |
+                            id(night_fireflies).state << 3 | id(night_sunset).state << 4);
+
+api:
+  actions:
+    # Pictures in turn: "my:spiral.ice, my:snow", seconds for each (0: only the first one). The names are in README.md. The list is
+    # stored in flash. A dark curtain and the night light stay as they are: the list waits for the effect "Gallery".
+    - action: play_gallery
+      variables:
+        items: string
+        interval: int
+      then:
+        - lambda: |-
+            if (!id(garland_engine).play_gallery(items.str(), interval) || !id(garland).remote_values.is_on()) return;
+            const auto effect = id(garland).get_effect_name();
+            if (effect == "Gallery" || effect == "Night light") return;
+            auto call = id(garland).turn_on();
+            call.set_effect("Gallery");
+            call.perform();
+
+light:
+  - id: !extend garland
+    name: "Curtain"
+    segments:
+      - { id: strip, from: 0, to: 399 }
+    effects:
+      # The names are the same as in the ideal_led integration; the phone app has no effect 09.
+      - notamesh_curtain: { name: "Effect 01", effect: effect_01 }
+      - notamesh_curtain: { name: "Effect 02", effect: effect_02 }
+      - notamesh_curtain: { name: "Effect 03", effect: effect_03 }
+      - notamesh_curtain: { name: "Effect 04", effect: effect_04 }
+      - notamesh_curtain: { name: "Effect 05", effect: effect_05 }
+      - notamesh_curtain: { name: "Effect 06", effect: effect_06 }
+      - notamesh_curtain: { name: "Effect 07", effect: effect_07 }
+      - notamesh_curtain: { name: "Effect 08", effect: effect_08 }
+      - notamesh_curtain: { name: "Effect 10", effect: effect_10 }
+      - notamesh_curtain: { name: "Effect 11", effect: effect_11 }
+      - notamesh_curtain: { name: "Effect 12", effect: effect_12 }
+      - notamesh_gallery: { name: "Gallery" }
+
+switch:
+  - id: !extend night_waves
+    name: "Night light: candle"
+    icon: mdi:candle
+
+number:
+  - id: !extend night_bri
+    min_value: 3
+    initial_value: 15
+  - id: !extend native_speed
+    on_value:
+      then:
+        - lambda: 'id(garland_engine).gallery().set_speed(x);'
+  - id: !extend num_leds
+    on_value:
+      then:
+        - lambda: 'id(garland_engine).gallery().set_num_leds(x);'
+
+text_sensor:
+  # An automation can use it to give other lights the colors of the picture
+  - platform: template
+    id: gallery_now
+    name: "Picture"
+    icon: mdi:image-multiple
+    update_interval: never

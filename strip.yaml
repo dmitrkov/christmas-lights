@@ -1,6 +1,7 @@
 # Shared package of an iDeal Led strip on an ESP32-C3 Super Mini: the garland from garland.yaml on a part of the strip, plus the
 # 20 modes of the original controller and pictures made of single LEDs. The values of one strip are in its device config
-# (christmas-lights-strip.yaml): name, key, current, length and segments (!extend garland).
+# (christmas-lights-strip.yaml): name, key, current, length and segments (!extend garland). The part that is shared with
+# the curtains is in ideal-led.yaml.
 # DIN goes through the AO3400A level shifter (docs/level-shifter.svg). Do not power the strip through the board
 # (docs/hardware.md, section "Strip").
 
@@ -11,26 +12,14 @@ substitutions:
   cornice_last: "0"
 
 packages:
-  garland: !include garland.yaml
-  strip_part: !include { file: strip-part.yaml, vars: { part: garland } }
+  # Style takes the first two colors
+  ideal_led: !include { file: ideal-led.yaml, vars: { player: strip, colors: "FF0000,FFA300,FFFF00,00FF00,0000FF,FF00FF,FFFFFF" } }
 
 esphome:
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            auto &strip = id(garland_engine).strip();
-            strip.set_cornice(${cornice_first}, ${cornice_last});
-            strip.set_on_select([]() {
-              id(effect_now).publish_state(id(garland).get_effect_name().str());
-              id(palette_now).publish_state("—");
-            });
-        # "Turn on" is the fifth option of boot_policy, garland.yaml handles the rest.
-        - if:
-            condition:
-              lambda: 'return id(boot_policy).active_index().value_or(0) == 4;'
-            then:
-              - light.turn_on: garland  # no effect here: on_turn_on brings back the last one
+        - lambda: 'id(garland_engine).strip().set_cornice(${cornice_first}, ${cornice_last});'
 
 api:
   actions:
@@ -42,14 +31,8 @@ api:
         - lambda: 'id(garland_engine).set_picture(picture.str());'
 
 light:
-  # The same light as in the garland, but on a part of the strip: the source strip has the pin, the length and the current.
   - id: !extend garland
-    platform: partition
     name: "Strip"
-    pin: !remove
-    num_leds: !remove
-    channel_colors: !remove
-    power_estimation: !remove
     effects:
       # The names are the same as in the ideal_led integration, so automations made for it keep working.
       - notamesh_strip: { name: "Effect 01", effect: effect_01 }
@@ -77,52 +60,8 @@ light:
       - notamesh_strip: { name: "Picture: breathing wave", effect: picture_wave }
       - notamesh_strip: { name: "Picture", effect: picture }
 
-select:
-  - id: !extend boot_policy
-    options: ["Turn on"]  # goes to the end of the list in garland.yaml
-    initial_option: "Restore previous"  # as for the stars
-
-text:
-  - platform: template
-    id: strip_colors
-    name: "Colors"
-    icon: mdi:palette
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    mode: text
-    max_length: 80
-    initial_value: "FF0000,FFA300,FFFF00,00FF00,0000FF,FF00FF,FFFFFF"  # defaults of the original controller; Style takes the first two
-    on_value:
-      then:
-        - lambda: |-
-            std::string rejected;
-            id(garland_engine).strip().set_colors(notamesh::parse_colors(x, &rejected));
-            if (!rejected.empty()) ESP_LOGW("notamesh", "Colors: rejected %s", rejected.c_str());
-
-number:
-  - platform: template
-    id: strip_speed
-    name: "Speed"
-    icon: mdi:speedometer
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    min_value: 0
-    max_value: 100
-    step: 1
-    initial_value: 50
-    mode: slider
-    on_value:
-      then:
-        - lambda: 'id(garland_engine).strip().set_speed(x);'
-  - id: !extend num_leds
-    on_value:
-      then:
-        - lambda: 'id(garland_engine).strip().set_num_leds(x);'
-
 switch:
-  # The countdown is drawn for a tree, so on a strip the show is off by default.
+  # The countdown is drawn for a tree and a curtain, so on a strip the show is off by default.
   - id: !extend ny
     restore_mode: RESTORE_DEFAULT_OFF
   - platform: template

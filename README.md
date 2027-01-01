@@ -15,6 +15,8 @@ brightness, effects, demo modes, timings, palettes.
   colors that an automation can set.
 - A third device, an [iDeal Led strip](#ideal-led-strip) without its Bluetooth controller: the 20 original modes, pictures
   made of single LEDs, and everything that a garland can do.
+- A fourth device, an [iDeal Led curtain](#ideal-led-curtain) of 20 x 20 LEDs, also without its controller: a gallery of moving
+  patterns and pictures that the board draws itself.
 - A [New Year show](#new-year-show): a countdown of the last minute and fireworks at midnight, in step on all the boards.
 - The ported code is checked against the original byte for byte: host tests run the original 4.3 code and the port
   side by side and compare every frame.
@@ -43,7 +45,10 @@ The parts list with links, wiring and current calibration are in [docs/hardware.
 | `star.yaml` | shared package of the stars; they do not use `garland.yaml` |
 | `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186 pixels, 180 of them lit, PSU 5 V / 2.1 A |
 | `strip.yaml` | shared package of the strips, on top of `garland.yaml` |
-| `strip-part.yaml` | a light on a part of a string, used by the stars and the strips |
+| `christmas-lights-curtain.yaml` | iDeal Led curtain: 5 V, 400 pixels, 20 strings of 20, PSU 5 V / 3 A, measured power |
+| `curtain.yaml` | shared package of the curtains, on top of `garland.yaml` |
+| `ideal-led.yaml` | the part that the strips and the curtains share |
+| `strip-part.yaml` | a light on a part of a string, used by the stars, the strips and the curtains |
 | `new-year.yaml` | exact time and the New Year show, used by all the packages |
 
 Make your own config from one of these: set the name, `channel_colors`, the number of pixels and the current model
@@ -107,12 +112,15 @@ On December 31 every garland and star shows it on its own, on top of the current
 | 00:00:00 | a white wave runs down the tree, then a minute of fireworks and white flashes | a flash; every fourth rocket reaches the star, and it explodes too |
 | 00:01:00 | the previous effect and brightness are back | the same |
 
+An [iDeal Led curtain](#ideal-led-curtain) shows the same at the same moment: yellow fills the blue curtain from the bottom, the last
+ten seconds are large digits from 10 to 1, then a white wave and rockets with round explosions.
+
 The boards do not talk to each other: they take the time from NTP servers and draw the same frame at the same moment. Home
 Assistant is not needed.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
-| New Year countdown | switch | the show on December 31, on by default (off on a strip: the show is drawn for a tree) |
+| New Year countdown | switch | the show on December 31, on by default (off on a strip) |
 | New Year rehearsal | button | the same show now: the countdown starts with the next minute. Boards that get the command in the same minute run together |
 | Time synced | binary sensor | without the exact time there is no show |
 
@@ -248,6 +256,63 @@ it gets its own pattern in the three ready pictures.
 The wiring, the checks before the first start and what to do if the strip is white and ignores commands:
 [docs/hardware.md](docs/hardware.md#strip).
 
+## iDeal Led curtain
+
+A window curtain of 20 strings with 20 LEDs each, sold with the same kind of Bluetooth controller. The ESP32 replaces the
+controller. A new picture starts in a moment, because nothing is uploaded over Bluetooth. The curtain can do everything that a
+garland can: the garland effects follow the wire, string by string. It also has its own effects:
+
+| Effect | What you see |
+| --- | --- |
+| Effect 01 | the whole curtain flashes, the colors take turns |
+| Effect 02, Effect 03, Effect 05 | diagonals |
+| Effect 04, Effect 07, Effect 08 | rows that go up or towards each other |
+| Effect 06 | the curtain fills from the bottom |
+| Effect 10, Effect 11 | rows or strings pile up |
+| Effect 12 | strings that go to the left |
+| Gallery | the pictures from your list, in turn |
+| Night light | embers, breath, candle, fireflies, sunset: five warm pictures, 10 minutes each, with their own brightness |
+
+"Effect" are the simple modes of the original controller, recreated from a recording of its data signal. The names are the same
+as in the `ideal_led` integration.
+
+An automation sets the list of the gallery. The curtain keeps it after a power loss:
+
+```yaml
+action: esphome.christmas_lights_curtain_play_gallery
+data:
+  items: "my:spiral.ice, my:snow, my:comets.ocean"
+  interval: 60
+```
+
+`interval` is the time of one picture in seconds; 0 shows only the first one. If the curtain is dark or shows the night light, the
+list waits for the effect "Gallery".
+
+- **Patterns**, `my:<pattern>.<palette>`. 49 patterns: `spiral`, `rise`, `drops`, `twinkle`, `plasma`, `rings`, `diamonds`, `candy`,
+  `comets`, `sparks`, `flames`, `sky`, `bursts`, `bars`, `zigzag`, `around`, `around_slant`, `around_cross`, `down`, `up`,
+  `down_slant`, `up_slant`, `meet`, `colours`, `rain`, `rain_colour`, `meteors`, `meteors_cross`, `meteors_tail`, `meteors_storm`,
+  `meteors_big`, `meteors_crumble`, `meteors_sky`, `vibes_strings`, `vibes_sound`, `vibes_ripples`, `vibes_bass`, `vibes_chladni`,
+  `vibes_shake`, `vibes_resonance`. With white flashes: `around_flash`, `around_slant_flash`, `down_flash`, `up_flash`,
+  `down_slant_flash`, `up_slant_flash`, `colours_flash`, `rain_flash`, `rain_colour_flash`.
+- **Palettes**, 19: `ice`, `aurora`, `xmas`, `rainbow`, `fire`, `party`, `candy`, `ukraine`, `ocean`, `forest`, `sunset`, `neon`,
+  `lavender`, `gold`, `ruby`, `emerald`, `flamingo`, `sweets`, `silver`.
+- **Pictures** with their own colors, `my:<picture>`: `snow`, `aurora`, `garland`, `tree`, `fireworks`, `stars`, `spiral`,
+  `snowfall`, `baubles`, `rise`, `twinkle`. Warm night ones: `embers`, `candle`, `breath`, `fireflies`, `sunset`, `warm_spiral`,
+  `warm_wave`.
+
+The built-in animations of the original controller and the pictures of its app are not here: they belong to the maker.
+
+| Entity | Type | What it does |
+| --- | --- | --- |
+| Curtain | light | on/off, brightness, effect |
+| Colors | text | 1 to 7 colors, `RRGGBB` separated by commas, for "Effect 01" to "Effect 12" |
+| Speed | number | 0-100, for the original effects and the gallery. In the gallery 50 is the normal pace, 75 is twice as fast. Night pictures ignore it |
+| Picture | text sensor | what the gallery shows now |
+| Night light brightness | number | 3-30 %, default 15 |
+| Power-on behavior | select | Restore previous (default), the options of the garland, or Turn on, with the last effect |
+
+The wiring, the first start and the measured power: [docs/hardware.md](docs/hardware.md#curtain).
+
 ## Host tests
 
 The tests need GCC, CMake and Ninja (on Windows, for example, WinLibs MinGW-w64).
@@ -263,7 +328,8 @@ The tests compare the frames of the port with a reference run of the original no
 `garland-palettes.yaml` are generated by `tests/host/dump_effects` from `components/notamesh`; the test
 `yaml_effects_match` checks that they stay in sync. `star_tests` checks the star: the paths of the lights, the symmetry of
 the rays and that no effect flashes. `strip_tests` compares the effects of the strip with frames from the recording of the
-original controller. `new_year_tests` checks the New Year show: the moment of midnight in different time
+original controller, and `curtain_tests` does the same for the curtain. `gallery_tests` and `curtain_night_tests` check the
+gallery and the night light of the curtain. `new_year_tests` checks the New Year show: the moment of midnight in different time
 zones, the countdown and the fireworks.
 
 ## Documents

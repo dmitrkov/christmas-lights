@@ -1,0 +1,76 @@
+# Shared by the iDeal Led strips and curtains on an ESP32-C3 Super Mini: the garland from garland.yaml on a part of the string
+# (light.partition), the colors and the speed of the original effects, and "Power-on behavior" as on the stars. strip.yaml and
+# curtain.yaml include it. player: strip or curtain in components/notamesh; colors: the defaults of the original controller.
+
+packages:
+  garland: !include garland.yaml
+  strip_part: !include { file: strip-part.yaml, vars: { part: garland } }
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(garland_engine).${player}().set_on_select([]() {
+              id(effect_now).publish_state(id(garland).get_effect_name().str());
+              id(palette_now).publish_state("—");
+            });
+        # "Turn on" is the fifth option of boot_policy, garland.yaml handles the rest.
+        - if:
+            condition:
+              lambda: 'return id(boot_policy).active_index().value_or(0) == 4;'
+            then:
+              - light.turn_on: garland  # no effect here: on_turn_on brings back the last one
+
+light:
+  # The same light as in the garland, but on a part of the string: the source strip has the pin, the length and the current.
+  - id: !extend garland
+    platform: partition
+    pin: !remove
+    num_leds: !remove
+    channel_colors: !remove
+    power_estimation: !remove
+
+select:
+  - id: !extend boot_policy
+    options: ["Turn on"]  # goes to the end of the list in garland.yaml
+    initial_option: "Restore previous"  # as for the stars
+
+text:
+  - platform: template
+    id: native_colors
+    name: "Colors"
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    mode: text
+    max_length: 80
+    initial_value: ${colors}
+    on_value:
+      then:
+        - lambda: |-
+            std::string rejected;
+            id(garland_engine).${player}().set_colors(notamesh::parse_colors(x, &rejected));
+            if (!rejected.empty()) ESP_LOGW("notamesh", "Colors: rejected %s", rejected.c_str());
+
+number:
+  - platform: template
+    id: native_speed
+    name: "Speed"
+    icon: mdi:speedometer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 50
+    mode: slider
+    on_value:
+      then:
+        - lambda: 'id(garland_engine).${player}().set_speed(x);'
+  - id: !extend num_leds
+    on_value:
+      then:
+        - lambda: 'id(garland_engine).${player}().set_num_leds(x);'

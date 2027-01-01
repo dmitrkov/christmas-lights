@@ -94,6 +94,19 @@ add_executable(strip_tests strip_tests.cpp)
 target_link_libraries(strip_tests PRIVATE notamesh_core)
 add_test(NAME strip_tests COMMAND strip_tests)
 
+# iDeal Led curtain.
+add_executable(curtain_tests curtain_tests.cpp)
+target_link_libraries(curtain_tests PRIVATE notamesh_core)
+add_test(NAME curtain_tests COMMAND curtain_tests)
+
+# Gallery and night light of the curtain.
+add_executable(gallery_tests gallery_tests.cpp)
+target_link_libraries(gallery_tests PRIVATE notamesh_core)
+add_test(NAME gallery_tests COMMAND gallery_tests)
+add_executable(curtain_night_tests curtain_night_tests.cpp)
+target_link_libraries(curtain_night_tests PRIVATE notamesh_core)
+add_test(NAME curtain_night_tests COMMAND curtain_night_tests)
+
 # New Year show.
 add_executable(new_year_tests new_year_tests.cpp)
 target_link_libraries(new_year_tests PRIVATE notamesh_core)

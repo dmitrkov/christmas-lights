@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "anim_math.h"
+#include "curtain_effects.h"
 #include "star_effects.h"
 
 namespace notamesh {
@@ -112,10 +113,11 @@ CRGB explode(const Rocket &r, uint32_t t, uint16_t i, uint16_t n) {
 }
 
 // White flashes all over the garland, like the glitter of the engine but dense: about 280 per second on 200 pixels.
-CRGB flash(uint32_t t, uint16_t i) {
+// one_in: one pixel of so many is lit.
+CRGB flash(uint32_t t, uint16_t i, uint32_t one_in = 5) {
   constexpr uint32_t kFlashMs = 140;
   const uint32_t local = t + hash(i + 1) % kFlashMs;  // neighbors do not flash together
-  if (hash(local / kFlashMs * 7919 + i) % 5 != 0) return CRGB(0, 0, 0);
+  if (hash(local / kFlashMs * 7919 + i) % one_in != 0) return CRGB(0, 0, 0);
   return dim(kWhite, pulse(local % kFlashMs, 0, 20, 120));
 }
 
@@ -152,6 +154,76 @@ CRGB star_show(uint32_t t, uint8_t i) {
   return dim(out, show_level(t));
 }
 
+// ---- Curtain: the grid of curtain_effects.h. The countdown and the rockets have the same schedule as on the trees ----
+
+constexpr int kTop = kCurtainSize - 1;
+
+// Digits of 5 x 7, twice as large on the curtain; bit 4 is the left column.
+constexpr uint8_t kDigits[10][7] = {
+    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
+    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}, {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},
+    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
+    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},
+    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}, {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}};
+
+// x, y: from the top left corner of the digit.
+bool in_digit(uint8_t digit, int x, int y) {
+  return x >= 0 && x < 10 && y >= 0 && y < 14 && (kDigits[digit][y / 2] >> (4 - x / 2) & 1);
+}
+
+// A number 10..1 in the middle of the grid.
+bool in_number(uint8_t number, int column, int row) {
+  if (number == 10) return in_digit(1, column + 1, row - 3) || in_digit(0, column - 9, row - 3);
+  return in_digit(number, column - 5, row - 3);
+}
+
+void curtain_countdown(uint32_t elapsed, CRGB *leds) {
+  const bool last_ten = elapsed >= kLastTenMs;
+  const uint8_t number = last_ten ? 10 - (elapsed - kLastTenMs) / 1000 : 0;
+  // Between the beats the digit stays bright, and the background is dim
+  const CRGB digit = dim(kWhite, lerp16by16(pct(55), 65535, pulse(elapsed % 1000, 0, 60, 700)));
+  for (int row = 0; row < kCurtainSize; row++) {
+    const CRGB lit = charge(elapsed, kTop - row, kCurtainSize), back = last_ten ? dim(lit, pct(18)) : lit;
+    for (int column = 0; column < kCurtainSize; column++)
+      leds[column * kCurtainSize + row] = last_ten && in_number(number, column, row) ? digit : back;
+  }
+}
+
+// An explosion is a circle that grows from the rocket; some sparks are missing, so the edge is ragged.
+void curtain_explode(const Rocket &r, uint32_t t, int column, int height, CRGB *leds) {
+  constexpr int kRadius = 6;
+  if (t < r.burst()) return;
+  for (int dx = -kRadius; dx <= kRadius; dx++)
+    for (int dy = -kRadius; dy <= kRadius; dy++) {
+      const int x = column + dx, y = kTop - height + dy, far = dx * dx + dy * dy;
+      if (x < 0 || x > kTop || y < 0 || y > kTop || far > kRadius * kRadius) continue;
+      const uint32_t spark = hash(r.seed + dx * 31 + dy);
+      if (far > 4 && spark % 3 == 0) continue;
+      const uint32_t start = r.burst() + sqrt16(far * 256) * 450 / (16 * kRadius);
+      uint16_t level = pulse(t, start, 60, 500 + spark % 600);
+      if (t > start + 350 && hash(spark + t / 70) % 4 == 0) level /= 4;  // crackle, as on the garland
+      leds[x * kCurtainSize + y] += dim(mix(r.color, kWhite, pulse(t, start, 60, 200)), level);
+    }
+}
+
+void curtain_show(uint32_t t, CRGB *leds) {
+  for (int row = 0; row < kCurtainSize; row++) {
+    const uint32_t wave = 900 * row / kCurtainSize;
+    const CRGB back = t < wave ? dim(kGold, pct(35)) : mix(kNight, kWhite, pulse(t, wave, 60, 700));
+    for (int column = 0; column < kCurtainSize; column++) leds[column * kCurtainSize + row] = back;
+  }
+  each_rocket(t, kCurtainSize, [&](uint32_t, Rocket r) {
+    const int column = 3 + (r.seed >> 20) % 14;
+    r.apex = std::min<uint16_t>(std::max<uint16_t>(r.apex, 8), 15);  // the whole circle fits the curtain
+    for (int height = 0; height < kCurtainSize; height++) leds[column * kCurtainSize + kTop - height] += climb(r, t, height);
+    curtain_explode(r, t, column, r.apex, leds);
+  });
+  for (uint16_t i = 0; i < kCurtainLeds; i++) {
+    if (t >= 900) leds[i] += flash(t, i, 20);  // fewer than on the garland: they would hide the explosions
+    leds[i] = dim(leds[i], show_level(t));
+  }
+}
+
 // ---- The moment of midnight ----
 
 int64_t days_to_year(int64_t y) { return 365 * (y - 1970) + (y - 1969) / 4 - (y - 1901) / 100 + (y - 1601) / 400; }
@@ -180,6 +252,13 @@ CRGB new_year_garland(int32_t t, uint16_t i, uint16_t n) {
 
 CRGB new_year_star(int32_t t, uint8_t i) {
   return t < 0 ? star_countdown(t + kNewYearCountdownMs, i) : star_show(t, i);
+}
+
+void new_year_curtain(int32_t t, CRGB *leds) {
+  if (t < 0)
+    curtain_countdown(t + kNewYearCountdownMs, leds);
+  else
+    curtain_show(t, leds);
 }
 
 void NewYear::rehearse(int64_t now_ms) {

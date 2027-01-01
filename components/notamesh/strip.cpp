@@ -56,45 +56,12 @@ std::vector<PictureDot> parse_picture(const std::string &text, size_t max, std::
   return picture;
 }
 
-void Strip::begin(uint16_t max_leds, uint16_t seed, uint32_t now_ms) {
-  leds_.assign(max_leds, CRGB(0));
-  seed_ = seed;
-  last_frame_ms_ = now_ms;
-  started_ = true;
-}
-
 void Strip::select(StripEffect effect) {
   effect_ = effect;
-  restart_ = true;
+  restart();
 }
 
-void Strip::set_colors(const std::vector<CRGB> &colors) {
-  if (!colors.empty()) colors_ = colors;
-}
-
-bool Strip::tick(uint32_t now_ms) {
-  const uint32_t frame_ms = strip_frame_ms(effect_, speed_);
-  const uint32_t passed = now_ms - last_frame_ms_;
-  if (restart_) {
-    restart_ = false;
-    step_ = 0;
-    last_frame_ms_ = now_ms;
-    if (on_select_) on_select_();
-  } else if (passed < frame_ms) {
-    return false;
-  } else {
-    step_++;
-    // A small loop delay does not add up; after a long pause there is no catching up.
-    last_frame_ms_ = passed < 2 * frame_ms ? last_frame_ms_ + frame_ms : now_ms;
-  }
-  render();
-  return true;
-}
-
-void Strip::render() {
-  const uint16_t n = std::min<uint16_t>(num_leds_, leds_.size());
-  std::fill(leds_.begin() + n, leds_.end(), CRGB(0));
-  if (n == 0) return;
+void Strip::render(uint16_t n) {
   if (static_cast<uint8_t>(effect_) < kStripNativeCount) {
     strip_frame(effect_, step_, {colors_.data(), static_cast<uint8_t>(colors_.size()), n, reverse_, seed_}, leds_.data());
     return;

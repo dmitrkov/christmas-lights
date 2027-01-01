@@ -3,7 +3,7 @@
 substitutions:
   device_name: christmas-lights-strip
   friendly_name: "LED strip"
-  fw_version: "0.0.16"
+  fw_version: "0.0.18"
   led_pin: GPIO10          # not 2-5: on the C3 they are half as strong after a boot, too weak for the AO3400A level shifter
   strip_leds: "186"        # the whole strip, with the dark pixels
   max_leds: "180"          # the lit part: the same number of pixels as in segments below

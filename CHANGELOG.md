@@ -3,6 +3,37 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.18] - 2027-01-01
+
+There is no public 0.0.17. The curtain is new. The garlands and the stars do not change: their `fw_version` stays 0.0.16.
+
+### Added
+
+- **iDeal Led curtain**: `christmas-lights-curtain.yaml` and the shared package `curtain.yaml`. It replaces the Bluetooth
+  controller of a curtain of 20 strings with 20 LEDs and can do everything that a garland can.
+- The curtain: 11 simple effects of the original controller, "Effect 01" to "Effect 08" and "Effect 10" to "Effect 12". They match
+  a recording of its data signal in the color of every pixel.
+- The curtain: "Gallery" with 49 patterns in 19 palettes and 18 pictures. The action `play_gallery` sets the list, the sensor
+  "Picture" tells what is on.
+- The curtain: its own "Night light" of five warm pictures.
+- The curtain: the New Year show, in step with the trees. Yellow fills the blue curtain from the bottom, the last ten seconds are
+  large digits, then a minute of fireworks.
+- `docs/hardware.md`: the wiring, the first start and the measured power of the curtain.
+- `curtain_tests`, `gallery_tests` and `curtain_night_tests` in the host tests.
+
+### Changed
+
+- The part that the strips and the curtains share moved from `strip.yaml` to the new file `ideal-led.yaml`. If you have a strip,
+  copy this file too. The strip works the same.
+
+### Notes
+
+- Tested on a curtain of 400 pixels: the colors, the return after a power loss and the power. The New Year show of the
+  curtain and the strip with 0.0.18 are not tested on real ones yet.
+- The board draws a picture once, little by little, and then plays it from memory. Most pictures are ready in 4 seconds, the
+  slowest ones in 10. Until then they move slower.
+- The gallery and the night light of the curtain are only in the firmware of a curtain.
+
 ## [0.0.16] - 2027-01-01
 
 All the configs move to 0.0.16. The strip is new, the garlands and the stars get only fixes.

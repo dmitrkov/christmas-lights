@@ -15,6 +15,8 @@ constexpr uint32_t kNewYearFrameMs = 20;
 // t: ms from midnight, -60000..59999. Garland: pixel 0 is the bottom of the tree. Star: the order of star_effects.h.
 nmfl::CRGB new_year_garland(int32_t t, uint16_t pixel, uint16_t num_leds);
 nmfl::CRGB new_year_star(int32_t t, uint8_t pixel);
+// Curtain: the whole grid of curtain_effects.h, kCurtainLeds. Yellow fills blue from the bottom, the last ten seconds are digits.
+void new_year_curtain(int32_t t, nmfl::CRGB *leds);
 
 // When the show runs. now_ms: UTC, ms; there is no show until the clock of the board is set.
 class NewYear {

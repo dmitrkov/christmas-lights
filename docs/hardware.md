@@ -326,6 +326,45 @@ We had a white strip that ignored commands, and there were three causes at once:
 
 After these fixes the same level shifter as on the garlands and the stars drives the whole strip.
 
+## Curtain
+
+An iDeal Led curtain: 5 V, RGB, 400 pixels, 20 strings of 20, three wires (+, data, −). The first string is on the left. The data
+goes from top to bottom in every string, there is no zigzag. The ESP32 replaces the Bluetooth controller. The wiring and its rules
+are the same as for the [strip](#strip):
+
+```text
+PSU 5 V (+) ──┬── curtain +
+              └── Super Mini 5V (a wire of its own)
+PSU (−) ──┬── curtain −
+          └── Super Mini GND
+
+GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── curtain DATA
+```
+
+- **Check the voltage and the polarity first.** This wiring is only for a 5 V curtain.
+- Solder only without power, connect the ground first. Do not send data to a curtain without power: this can burn the input of
+  the first pixel.
+- A relay or a smart plug must cut the power of the board and of the curtain together, for the same reason.
+
+First start:
+
+1. Flash the board over USB **without** the curtain and the 5 V PSU. Set the effect None and the brightness to 10 %, turn the light
+   off and wait a minute.
+2. Unplug the USB cable, then connect the curtain and the PSU. After this flash only over Wi-Fi.
+3. Turn on red, green and blue at 10 %. If the colors are wrong, change `channel_colors`.
+4. Turn on "Effect 11": a dot runs from left to right and the strings pile up on the right. If it looks different, the layout of
+   your curtain is different too.
+
+Measured power from the wall, with the PSU and the board, effect None:
+
+| Brightness | Red | Green | Blue | White |
+| --- | --- | --- | --- | --- |
+| 10 % | 5.4 W | 5.3 W | 5.4 W | 11.4 W |
+| 30 % | 11.2 W | 11.1 W | 11.1 W | 15.3 W |
+
+If the PSU has an efficiency of 85 %, one channel takes about 12.5 mA. White at 30 % would take about 4.6 A, but
+`max_current_ma` holds it at about 2.3 A of the 3 A that the PSU gives. A dark curtain takes 140–150 mA.
+
 ## Wi-Fi
 
 Some batches of the C3 Super Mini have poor Wi-Fi: the antenna is too close to the crystal. If the link is unstable

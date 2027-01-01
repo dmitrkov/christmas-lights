@@ -4,9 +4,13 @@
 #include <string>
 
 #include "esphome/core/component.h"
+#include "esphome/core/defines.h"
 #include "esphome/core/preferences.h"
 
+#include "curtain.h"
+#include "curtain_night.h"
 #include "engine.h"
+#include "gallery.h"
 #include "new_year.h"
 #include "night.h"
 #include "star.h"
@@ -27,7 +31,8 @@ class NotameshComponent : public Component {
   // Night light: set_enabled, set_brightness_pct (see night.h).
   ::notamesh::NightLight &night() { return this->night_; }
 
-  // The night light or a strip effect is on, not the engine: the sensors of the current effect and palette belong to them.
+  // The night light or an effect of a strip or a curtain is on, not the engine: the sensors of the current effect and palette
+  // belong to them.
   bool engine_idle() const { return this->engine_idle_; }
   void set_engine_idle(bool idle) { this->engine_idle_ = idle; }
 
@@ -38,6 +43,19 @@ class NotameshComponent : public Component {
   ::notamesh::Strip &strip() { return this->strip_; }
   void set_strip_light() { this->strip_light_ = true; }  // the light of this board is a strip: load the picture from flash
   void set_picture(const std::string &text);             // picture of single LEDs from HA; it survives a power loss
+
+  // iDeal Led curtain: set_colors, set_speed (see curtain.h).
+  ::notamesh::Curtain &curtain() { return this->curtain_; }
+
+#ifdef USE_NOTAMESH_GALLERY  // only the boards with the effect "Gallery" have it in the firmware
+  // Gallery of the curtain: set_speed (see gallery.h).
+  ::notamesh::Gallery &gallery() { return this->gallery_; }
+  // A list of pictures separated by commas and the seconds for each, from HA; it survives a power loss. false: none is known,
+  // the show did not change.
+  bool play_gallery(const std::string &items, int interval_s);
+  // Night light of the curtain instead of the garland one (see curtain_night.h).
+  ::notamesh::CurtainNight &curtain_night() { return this->curtain_night_; }
+#endif
 
   // New Year show: while it runs, the effects draw it instead of their own frame (see new_year.h).
   ::notamesh::NewYear &new_year() { return this->new_year_; }
@@ -54,6 +72,12 @@ class NotameshComponent : public Component {
   ::notamesh::NightLight night_;
   ::notamesh::Star star_;
   ::notamesh::Strip strip_;
+  ::notamesh::Curtain curtain_;
+#ifdef USE_NOTAMESH_GALLERY
+  ::notamesh::Gallery gallery_;
+  ::notamesh::CurtainNight curtain_night_;
+  ESPPreferenceObject gallery_pref_;
+#endif
   ::notamesh::NewYear new_year_;
   ESPPreferenceObject picture_pref_;
   bool strip_light_{false};
