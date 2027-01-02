@@ -172,6 +172,7 @@ PictureDot theme_dot(StripEffect effect, uint16_t pixel, const CRGB *colors, uin
     if (i % 3 == 0) return {colors[count - 1], Motion::kBreathe};
     return {colors[i / 3 % count], Motion::kStill};
   }
+  if (led >= cornice.wall_first && led <= cornice.wall_last) return {colors[count - 1], Motion::kBreathe};
   switch (effect) {
     case StripEffect::kPictureStars:
       if (pixel % 5 == 4) return {colors[pixel / 5 % count], Motion::kBreathe};

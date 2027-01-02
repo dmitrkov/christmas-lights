@@ -66,10 +66,21 @@ struct PictureDot {
   Motion motion = Motion::kStill;
 };
 
-// "Cornice": the LEDs first..last, counted from 1, have a picture of their own. 0: no cornice.
+// "Cornice": the LEDs first..last, counted from 1, have a pattern of their own. 0: no cornice. wall_first..wall_last is the whole
+// wall with it: on both sides of the cornice it breathes in the last color. 0: only the cornice. The original effects run on the
+// rest of the strip (strip.cpp).
 struct Cornice {
   uint16_t first = 0;
   uint16_t last = 0;
+  uint16_t wall_first = 0;
+  uint16_t wall_last = 0;
+};
+
+// The TV backlight: the LEDs first..last, counted from 1, in a plain color. 0: none. The effects go around it, as around the cornice.
+struct Backlight {
+  uint16_t first = 0;
+  uint16_t last = 0;
+  nmfl::CRGB color{0};
 };
 
 // A dot of a theme picture: kPictureStars, kPictureSegments or kPictureWave.

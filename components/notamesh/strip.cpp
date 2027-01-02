@@ -62,15 +62,32 @@ void Strip::select(StripEffect effect) {
 }
 
 void Strip::render(uint16_t n) {
+  const auto in = [](uint16_t pixel, uint16_t first, uint16_t last) { return pixel + 1 >= first && pixel < last; };
+  const auto lit_back = [&](uint16_t i) { return in(i, backlight_.first, backlight_.last); };
   if (static_cast<uint8_t>(effect_) < kStripNativeCount) {
+    // The cornice with its wall and the TV backlight are zones: the effect runs on the other LEDs, as if there were no zones.
+    const auto on_wall = [&](uint16_t i) { return in(i, cornice_.first, cornice_.last) || in(i, cornice_.wall_first, cornice_.wall_last); };
+    uint16_t rest = 0;
+    for (uint16_t i = 0; i < n; i++) rest += !lit_back(i) && !on_wall(i);
     const uint16_t trail = frame_steps();
-    strip_frame(effect_, step_, {colors_.data(), static_cast<uint8_t>(colors_.size()), n, reverse_, seed_, trail}, leds_.data());
+    if (rest > 0)
+      strip_frame(effect_, step_, {colors_.data(), static_cast<uint8_t>(colors_.size()), rest, reverse_, seed_, trail}, leds_.data());
+    // The cornice breathes at the pace of a picture at speed 50, however fast the effect is.
+    const uint32_t step = zone_ms_ / strip_frame_ms(StripEffect::kPictureStars, 50);
+    // The frame of the effect is at the start of the buffer. Spread it from the end, so that nothing is overwritten.
+    for (uint16_t i = n; i-- > 0;) {
+      if (lit_back(i)) leds_[i] = backlight_.color;
+      else if (on_wall(i)) leds_[i] = picture_color(theme_dot(effect_, i, colors_.data(), colors_.size(), cornice_), step);
+      else leds_[i] = leds_[--rest];
+    }
+    zone_ms_ += frame_ms();
     return;
   }
   for (uint16_t i = 0; i < n; i++) {
-    const PictureDot dot = effect_ != StripEffect::kPicture ? theme_dot(effect_, i, colors_.data(), colors_.size(), cornice_)
-                           : i < picture_.size()            ? picture_[i]
-                                                            : PictureDot{};
+    const PictureDot dot = lit_back(i)                       ? PictureDot{backlight_.color}
+                           : effect_ != StripEffect::kPicture ? theme_dot(effect_, i, colors_.data(), colors_.size(), cornice_)
+                           : i < picture_.size()              ? picture_[i]
+                                                              : PictureDot{};
     leds_[i] = picture_color(dot, step_);
   }
 }

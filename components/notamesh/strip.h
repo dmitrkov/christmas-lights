@@ -27,7 +27,8 @@ class Strip : public NativePlayer {
 
   void select(StripEffect effect);  // always from the first frame
   void set_reverse(bool reverse) { reverse_ = reverse; }
-  void set_cornice(uint16_t first, uint16_t last) { cornice_ = {first, last}; }
+  void set_cornice(const Cornice &cornice) { cornice_ = cornice; }
+  void set_backlight(const Backlight &backlight) { backlight_ = backlight; }
   void set_picture(std::vector<PictureDot> picture) { picture_ = std::move(picture); }
   const std::vector<PictureDot> &picture() const { return picture_; }
 
@@ -39,6 +40,8 @@ class Strip : public NativePlayer {
  private:
   std::vector<PictureDot> picture_;
   Cornice cornice_;
+  Backlight backlight_;
+  uint32_t zone_ms_ = 0;  // how long the cornice has been shown in the original effects
   StripEffect effect_ = StripEffect::kEffect01;
   bool reverse_ = false;
 };

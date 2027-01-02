@@ -1,0 +1,77 @@
+# Two iDeal Led strips, 5 V, 10 m and 100 pixels each, that work as one light. They start next to each other and their far ends meet
+# on the other side of the room. An effect runs along the first strip from the board, then along the second one back to the board.
+# The board is an ESP32-S3-Zero with 4 MB of flash: the C3 has only one I2S port, which is not enough for two strips.
+# Wiring: docs/hardware.md, section "Two strips as one".
+substitutions:
+  device_name: christmas-lights-strip-double
+  friendly_name: "LED strips"
+  fw_version: "0.0.21"
+  led_pin: GPIO13          # the first strip
+  led_pin_2: GPIO8         # the second strip
+  strip_leds: "100"
+  strip_2_leds: "100"
+  max_leds: "186"          # the lit part: 86 + 100, the same number of pixels as in segments below
+  default_num_leds: "186"
+  # From here on the LEDs are counted in the order of the motion. In the tested room: a wardrobe 1-38, a cornice 39-60, the TV 61-76,
+  # the rest of the first strip 77-85, the second strip 86-185 and the 13th pixel of the first strip 186.
+  cornice_first: "39"
+  cornice_last: "60"
+  tv_first: "61"
+  tv_last: "76"
+  channel_colors: RGB      # checked: red / green / blue are correct
+  # Measured on these strips: 11.7 / 9 / 9 mA per channel. The model is a little higher. This is three times more than on the long
+  # strip, so do not copy the model from one strip to another. The PSU gives 2.4 A, and 0.4 A is left for the board. Each strip has a
+  # limit of its own, in proportion to its number of lit pixels: otherwise one half would be dimmer on a bright white.
+  ma_per_led_red: "12"
+  ma_per_led_green: "9.5"
+  ma_per_led_blue: "9.5"
+  idle_ma_per_led: "0.5"
+  max_current_ma: "920"
+  max_current_ma_2: "1080"
+
+packages:
+  strip: !include strip.yaml
+  # The TV backlight. Set the power sensor of your TV plug, or remove this line.
+  tv: !include { file: strip-tv.yaml, vars: { tv_power: sensor.tv_plug_power } }
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB  # the devkitc-1 has 8 by default
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key_strip_double
+
+light:
+  - platform: i2s_clockless_led_strip
+    id: strip_2
+    internal: true
+    pin: ${led_pin_2}
+    num_leds: ${strip_2_leds}
+    channel_colors: ${channel_colors}
+    gamma_correct: 1.0
+    restore_state: none
+    power_estimation:
+      ma_per_led_red: ${ma_per_led_red}
+      ma_per_led_green: ${ma_per_led_green}
+      ma_per_led_blue: ${ma_per_led_blue}
+      idle_ma_per_led: ${idle_ma_per_led}
+      max_current_ma: ${max_current_ma_2}
+  # The RGB LED of the ESP32-S3-Zero: always dark. Both I2S ports are taken, so it uses RMT.
+  - platform: esp32_rmt_led_strip
+    id: board_rgb
+    internal: true
+    pin: GPIO21
+    num_leds: 1
+    chipset: WS2812
+    channel_colors: RGB
+    restore_mode: ALWAYS_OFF
+  - id: !extend garland
+    segments:  # counted from 0; the dark pixels 1-12, 52 and 75 are not here, so the effects skip them
+      - { id: strip, from: 13, to: 50 }
+      - { id: strip, from: 52, to: 73 }
+      - { id: strip, from: 75, to: 99 }
+      - { id: strip_2, from: 0, to: 99, reversed: true }
+      - { id: strip, from: 12, to: 12 }  # this pixel hangs next to the start of the second strip

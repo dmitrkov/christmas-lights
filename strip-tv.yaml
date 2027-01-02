@@ -1,0 +1,42 @@
+# A TV backlight on a strip: while the TV is on and it is dark outside, the LEDs ${tv_first}-${tv_last} show a plain warm color, and
+# the effects go around them. Include it after strip.yaml. tv_power is the power sensor of the TV plug in Home Assistant: above 15 W
+# the TV is on. "Dark" means that the sun is below the horizon. Without data from Home Assistant there is no backlight.
+
+substitutions:
+  # The backlight keeps its brightness when you dim the strip, but it cannot be brighter than the slider. The color is at full
+  # brightness.
+  tv_color: "255, 120, 28"
+  tv_level: "0.23"
+
+sensor:
+  - platform: homeassistant
+    id: tv_power
+    entity_id: ${tv_power}
+    internal: true
+    on_value:
+      - script.execute: show_backlight
+
+text_sensor:
+  - platform: homeassistant
+    id: sun_state
+    entity_id: sun.sun
+    internal: true
+    on_value:
+      - script.execute: show_backlight
+
+light:
+  - id: !extend garland
+    on_state:  # the brightness has changed
+      - script.execute: show_backlight
+
+script:
+  - id: show_backlight
+    then:
+      - lambda: |-
+          id(garland_engine).strip().set_backlight({});
+          if (id(tv_power).state > 15 && id(sun_state).state == "below_horizon") {
+            const float level = std::min(1.0f, ${tv_level}f / std::max(0.01f, id(garland).remote_values.get_brightness()));
+            nmfl::CRGB color(${tv_color});
+            color.nscale8_video(static_cast<uint8_t>(level * 255));
+            id(garland_engine).strip().set_backlight({${tv_first}, ${tv_last}, color});
+          }

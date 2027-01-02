@@ -132,6 +132,7 @@ worked like this with an Arduino Nano: its VIN has a regulator, and its logic is
 | `christmas-lights-star-14.yaml` | Star 14: a piece of a 5 V string, 14, RGB | 5 V / 2.4 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured) |
 | `christmas-lights-star.yaml` | Star 13: a piece of a 5 V string, 13, RGB | 5 V / 3 A | 500 | 16.7 / 11.7 / 11.7, 1 (measured on Star 14) |
 | `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186, 180 lit, RGB | 5 V / 2.1 A | 1800 | 16.7 / 11.7 / 11.7, 1 (measured on Star 14) |
+| `christmas-lights-strip-double.yaml` | two iDeal Led strips: 5 V, 100 + 100, 186 lit, RGB | 5 V / 2.4 A | 920 + 1080 | 12 / 9.5 / 9.5, 0.5 (measured) |
 | `christmas-lights-bench.yaml` | 5 V "balls", 150, RGB | 6.76 V / 3 A | 3000 | 16 / 11 / 15, 1 |
 | `christmas-lights.yaml` | 12 V WS2811, 200 | 12 V / 3 A | 3000 | 6.67 / 4.58 / 6.25, 0.42 (not measured) |
 
@@ -300,10 +301,44 @@ GPIO10 ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── s
 
 ### Yellow white at the end of the strip
 
-This is a voltage drop, not a defect. The tested strip gets power only at the start, as it did from the original controller. At
-10 % white is the same along the whole strip. At 100 % the end turns yellow, and the strip takes only 0.5 A, although the model
-counts 1.8 A: the thin wires limit the current. A higher `max_current_ma` does not help. To get an even white, connect 5 V and
-GND of the same PSU to the end of the strip too. Do not connect the data wire there. Then measure the current again.
+This is a voltage drop, not a defect. The tested strips get power only at the start, as they did from the original controller. At 10 %
+white is the same along the whole strip. Find the brightness at which the far end starts to turn yellow, and set `max_current_ma`
+so that white stops below it. To get a brighter even white, connect 5 V and GND of the same PSU to the end of the strip too. Do not
+connect the data wire there. Then measure the current again.
+
+**Measure every strip, do not copy the model.** These strips look the same, but they take a very different current:
+
+| Strip | One channel at 30 % | mA per channel at 100 % | White |
+| --- | --- | --- | --- |
+| 20 m, 180 lit, power through a connector | 0.32-0.33 A | about 4.3 | yellow at the end at 0.44 A |
+| 20 m, 213 lit, power soldered to the strip | 0.33 A | about 3.5 | even at 40 %, 0.60 A; yellow at 50 %, 0.66 A |
+| two strips of 10 m, 185 lit | 0.60-0.75 A | 9 to 12 | even at 33 %, 1.1 A |
+
+The current is for the whole device, with the board. Off, each of them takes about 0.1 A.
+
+Measure red, green and blue at 30 % first. Turn on full white only after you have put the result into the config: with a model that is
+too low, `max_current_ma` does not protect the PSU.
+
+### Two strips as one
+
+`christmas-lights-strip-double.yaml` drives two strips of 10 m from one board. The effects go along the first strip and come back along
+the second one. It needs an ESP32-S3: a C3 can drive only one strip this way. We used an ESP32-S3-Zero.
+
+```text
+PSU 5 V (+) ──┬── + of both strips
+              ├── 470 Ohm ── DATA 1,  470 Ohm ── DATA 2
+              └── board 5V
+PSU (−) ──┬── − of both strips
+          └── board GND
+
+3V3 ── G of both AO3400A
+GPIO13 ── S of the first AO3400A, D ── DATA 1
+GPIO8  ── S of the second AO3400A, D ── DATA 2
+```
+
+Each strip needs a level shifter of its own. The data goes into the end where the original controller was, on both strips. Each strip
+also has its own current limit: split the current of the PSU between them by the number of lit pixels. Other than that, follow
+[First start of the strip](#first-start-of-the-strip).
 
 ### The strip does not work
 

@@ -14,7 +14,8 @@ brightness, effects, demo modes, timings, palettes.
 - A second device, a [star tree topper](#star-tree-topper): 12 pixels, 15 effects that follow the shape of the star, and
   colors that an automation can set.
 - A third device, an [iDeal Led strip](#ideal-led-strip) without its Bluetooth controller: the 20 original modes, pictures
-  made of single LEDs, and everything that a garland can do.
+  made of single LEDs, and everything that a garland can do. A window cornice and a TV backlight can be zones of their own, and
+  two strips can work as one.
 - A fourth device, an [iDeal Led curtain](#ideal-led-curtain) of 20 x 20 LEDs, also without its controller: a gallery of moving
   patterns and pictures that the board draws itself.
 - On the star, the strip and the curtain one effect fades into the next one in 3 seconds. A switch turns this off.
@@ -46,7 +47,9 @@ The parts list with links, wiring and current calibration are in [docs/hardware.
 | `christmas-lights-star.yaml` | Star 13, a star tree topper with another layout: 5 V, 13 pixels |
 | `star.yaml` | shared package of the stars; they do not use `garland.yaml` |
 | `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186 pixels, 180 of them lit, PSU 5 V / 2.1 A |
+| `christmas-lights-strip-double.yaml` | two iDeal Led strips as one light, 5 V, 100 pixels each, on an ESP32-S3-Zero, PSU 5 V / 2.4 A, measured current model |
 | `strip.yaml` | shared package of the strips, on top of `garland.yaml` |
+| `strip-tv.yaml` | a TV backlight on a part of a strip |
 | `christmas-lights-curtain.yaml` | iDeal Led curtain: 5 V, 400 pixels, 20 strings of 20, PSU 5 V / 3 A, measured power |
 | `christmas-lights-curtain-s3.yaml` | the same curtain on an ESP32-S3 Super Mini, recommended |
 | `s3-super-mini.yaml` | the ESP32-S3 Super Mini board |
@@ -243,6 +246,7 @@ original needs 18 minutes.
 | Colors | text | 1 to 7 colors, `RRGGBB` separated by commas. "Effect" takes all of them, "Style" the first two |
 | Speed | number | 0-100, for the original effects |
 | Reverse direction | switch | for the original effects |
+| Highlight the cornice | switch | shows the [cornice](#zones-of-a-strip) as a zone of its own, on by default |
 | Smooth transition | switch | all the effects and the colors fade into each other in 3 seconds, on by default. Between two garland effects the garland transition works |
 | Power-on behavior | select | Restore previous (default), the options of the garland, or Turn on, with the last effect |
 
@@ -257,8 +261,36 @@ data:
 An entry is a color or `off`. After `:` comes the motion: `breathe` or `flash`. After `*` comes the number of LEDs in a row. The
 rest of the strip stays dark.
 
-In the device config, `segments` sets which pixels are lit. `cornice_first` and `cornice_last` set the part above a curtain:
-it gets its own pattern in the three ready pictures.
+In the device config, `segments` sets which pixels are lit.
+
+### Zones of a strip
+
+- **Cornice.** `cornice_first` and `cornice_last` set a part with its own pattern, for example above a window. `wall_first` and
+  `wall_last` set the whole wall: on both sides of the cornice it breathes in one color. The original effects run on the rest of the
+  strip, as if the zone were not there.
+- **TV backlight.** Include `strip-tv.yaml` and set `tv_first`, `tv_last` and the power sensor of your TV plug. While the TV is on and
+  the sun is down, this part shows a plain warm color. `christmas-lights-strip-double.yaml` is an example.
+
+Count the LEDs from 1 at the first lit one. The night light, a plain color and the garland effects do not use the cornice and the
+backlight.
+
+### A strip made of two different ones
+
+Some strips have red and blue in another order. If you solder a piece of such a strip to the end of yours, `swap_red_blue` fixes the
+colors on that piece. Here the pixels 201-213 were added:
+
+```yaml
+light:
+  - platform: notamesh
+    id: strip_fixed
+    internal: true
+    restore_state: none
+    source_id: strip
+    swap_red_blue: { from: 200, to: 212 }  # counted from 0
+  - id: !extend garland
+    segments:
+      - { id: strip_fixed, from: 0, to: 212 }
+```
 
 The wiring, the checks before the first start and what to do if the strip is white and ignores commands:
 [docs/hardware.md](docs/hardware.md#strip).

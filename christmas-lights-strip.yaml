@@ -3,16 +3,21 @@
 substitutions:
   device_name: christmas-lights-strip
   friendly_name: "LED strip"
-  fw_version: "0.0.20"
+  fw_version: "0.0.21"
   led_pin: GPIO10          # not 2-5: on the C3 they are half as strong after a boot, too weak for the AO3400A level shifter
   strip_leds: "186"        # the whole strip, with the dark pixels
   max_leds: "180"          # the lit part: the same number of pixels as in segments below
   default_num_leds: "180"
-  cornice_first: "20"      # the part above the curtain, counted from the first lit pixel; 0 and 0 if you have none
-  cornice_last: "40"
+  # The wall with the window, counted from the first lit pixel: the cornice 16-44, the wall on both sides of it 1-15 and 45-62. All 0
+  # if you do not want a zone.
+  cornice_first: "16"
+  cornice_last: "44"
+  wall_first: "1"
+  wall_last: "62"
   channel_colors: RGB      # checked: red / green / blue are correct
-  # Current model of Star 14, the strip is the same. By this model 180 pixels on full white take about 7.4 A, but the PSU gives
-  # 2.1 A. The ceiling of 1.8 A leaves 0.3 A for the board. Set it below what your PSU can give.
+  # Current model of Star 14. It is too high for this strip: about 4.3 mA per channel were measured. So white stays at about 22 %,
+  # and that is enough here: above it the far end turns yellow (docs/hardware.md). The PSU gives 2.1 A. Measure your strip, and set
+  # the ceiling below what your PSU can give.
   ma_per_led_red: "16.7"
   ma_per_led_green: "11.7"
   ma_per_led_blue: "11.7"

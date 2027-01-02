@@ -3,6 +3,27 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.21] - 2027-01-02
+
+Only the firmware of the strips changes.
+
+### Added
+
+- **Two strips as one light**: `christmas-lights-strip-double.yaml`, 2 x 10 m on one ESP32-S3-Zero. The effects run from one strip to the
+  other.
+- **The cornice is a zone of its own** in the original effects too: it has a pattern, the wall on both sides of it breathes in one color,
+  and the effects run on the rest of the strip. Before, it was visible only in the three ready pictures. New values: `wall_first` and
+  `wall_last`.
+- The switch "Highlight the cornice", on by default.
+- **A TV backlight**: `strip-tv.yaml`. While the TV is on and the sun is down, the LEDs above it show a plain warm color.
+- `swap_red_blue` fixes the colors on a part of a strip that has red and blue in another order.
+- `docs/hardware.md`: two strips as one, and the measured current of three strips.
+
+### Fixed
+
+- `docs/hardware.md` said that thin wires limit the current of the long strip. In fact the current model was too high, and the firmware
+  dimmed white.
+
 ## [0.0.20] - 2027-01-02
 
 There is no public 0.0.19. The garlands do not change: their `fw_version` stays 0.0.16.

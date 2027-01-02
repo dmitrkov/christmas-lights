@@ -6,20 +6,17 @@
 # (docs/hardware.md, section "Strip").
 
 substitutions:
-  # "Cornice": a part of the strip with its own pattern in "Picture: …", for example above a curtain. The first and the last
-  # LED, counted from 1 at the first lit one. 0: none.
+  # "Cornice": a zone with its own pattern in the original effects and in "Picture: …", for example above a window. The first and
+  # the last LED, counted from 1 at the first lit one. 0: none. wall: the whole wall with it, on both sides of the cornice it
+  # breathes in one color. The effects run on the rest of the strip.
   cornice_first: "0"
   cornice_last: "0"
+  wall_first: "0"
+  wall_last: "0"
 
 packages:
   # Style takes the first two colors
   ideal_led: !include { file: ideal-led.yaml, vars: { player: strip, colors: "FF0000,FFA300,FFFF00,00FF00,0000FF,FF00FF,FFFFFF" } }
-
-esphome:
-  on_boot:
-    - priority: -100
-      then:
-        - lambda: 'id(garland_engine).strip().set_cornice(${cornice_first}, ${cornice_last});'
 
 api:
   actions:
@@ -29,6 +26,14 @@ api:
         picture: string
       then:
         - lambda: 'id(garland_engine).set_picture(picture.str());'
+
+script:
+  - id: show_cornice
+    then:
+      - lambda: |-
+          id(garland_engine).strip().set_cornice({});
+          if (id(cornice_on).state)
+            id(garland_engine).strip().set_cornice({${cornice_first}, ${cornice_last}, ${wall_first}, ${wall_last}});
 
 light:
   - id: !extend garland
@@ -64,6 +69,18 @@ switch:
   # The countdown is drawn for a tree and a curtain, so on a strip the show is off by default.
   - id: !extend ny
     restore_mode: RESTORE_DEFAULT_OFF
+  # After a boot the restored state runs show_cornice too.
+  - platform: template
+    id: cornice_on
+    name: "Highlight the cornice"
+    icon: mdi:window-open-variant
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: show_cornice
+    on_turn_off:
+      - script.execute: show_cornice
   - platform: template
     id: strip_reverse
     name: "Reverse direction"

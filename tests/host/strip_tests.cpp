@@ -275,6 +275,17 @@ void theme_pictures() {
   CHECK(dot(StripEffect::kPictureStars, 16, cornice).color == c[0] && dot(StripEffect::kPictureStars, 16, cornice).motion == Motion::kStill);
   CHECK(dot(StripEffect::kPictureStars, 44, cornice).color == c[0]);
   CHECK(dot(StripEffect::kPictureStars, 45, cornice).color == CRGB(45, 0, 0));
+  // The wall 11-63 on both sides of the cornice breathes in the last color. The cornice and the rest stay as they were.
+  const Cornice framed{16, 45, 11, 63};
+  for (uint16_t i : {10, 11, 14, 45, 46, 62}) {
+    const PictureDot d = dot(StripEffect::kPictureWave, i, framed);
+    CHECK(d.color == c[2] && d.motion == Motion::kBreathe);
+  }
+  for (uint16_t i : {9, 15, 16, 44, 63}) {
+    const PictureDot a = dot(StripEffect::kPictureWave, i, framed), b = dot(StripEffect::kPictureWave, i, cornice);
+    CHECK(a.color == b.color && a.motion == b.motion);
+  }
+  CHECK(dot(StripEffect::kPictureStars, 0, Cornice{2, 4, 1, 4}).color == c[2]);  // the wall starts at the first LED
 }
 
 void player() {
@@ -335,9 +346,108 @@ void player() {
   CHECK(overflow.tick(0xFFFFFFF0u) && !overflow.tick(10) && overflow.tick(49));
 }
 
+// The cornice 8-13 on the wall 6-15 of a strip of 20: the original effect runs on 1-5 and 16-20 as on one strip of 10.
+void cornice_is_a_zone() {
+  Strip zoned, plain, fast;
+  for (Strip *s : {&zoned, &plain, &fast}) {
+    s->set_colors(kRainbow);
+    s->select(StripEffect::kEffect02);
+    s->begin(20, 7, 0);
+  }
+  zoned.set_cornice({8, 13, 6, 15});
+  fast.set_cornice({8, 13, 6, 15});
+  plain.set_num_leds(10);
+  zoned.set_speed(50);
+  plain.set_speed(50);
+  fast.set_speed(100);
+  bool breathes = false;
+  for (uint32_t t = 0; t < 6500; t += 65) {
+    CHECK(zoned.tick(t) && plain.tick(t));
+    for (uint16_t i = 0; i < 10; i++) CHECK(zoned.leds()[i < 5 ? i : i + 10] == plain.leds()[i]);
+    CHECK(zoned.leds()[8] == kRainbow[0] && zoned.leds()[11] == kRainbow[1]);                // the cornice: the colors stand still
+    for (uint16_t i : {6, 7, 10, 13, 14}) CHECK(zoned.leds()[i] == zoned.leds()[5]);  // the sides and every third LED breathe together
+    breathes |= zoned.leds()[5] != kRainbow.back();
+  }
+  CHECK(breathes);
+
+  // The breathing of the zones does not depend on the speed of the effect.
+  zoned.select(StripEffect::kEffect02);
+  Strip slow;
+  slow.set_colors(kRainbow);
+  slow.set_cornice({8, 13, 6, 15});
+  slow.select(StripEffect::kEffect07);
+  slow.begin(20, 7, 0);
+  for (uint32_t t = 0; t <= 975; t += 15) {
+    fast.tick(t);
+    slow.tick(t);
+  }
+  CHECK(fast.leds()[5] == slow.leds()[5] && fast.leds()[5] != kRainbow.back());
+
+  // A zone longer than the strip: no room for the effect, and nothing is written past the end.
+  Strip full;
+  full.set_colors(kRainbow);
+  full.set_cornice({3, 300, 1, 300});
+  full.select(StripEffect::kEffect07);
+  full.begin(20, 7, 0);
+  CHECK(full.tick(0) && full.leds()[0] == kRainbow.back() && full.leds()[3] == kRainbow[0]);
+  full.set_cornice({30, 40, 25, 45});  // a cornice past the end of the strip: there is none
+  CHECK(full.tick(65));
+
+  // A cornice without a wall, and no cornice.
+  Strip bare, off;
+  for (Strip *s : {&bare, &off}) {
+    s->set_colors(kRainbow);
+    s->select(StripEffect::kEffect10);
+    s->begin(20, 7, 0);
+  }
+  bare.set_cornice({8, 13});
+  off.set_cornice({});
+  plain.set_num_leds(14);
+  plain.select(StripEffect::kEffect10);
+  CHECK(bare.tick(0) && plain.tick(7000));
+  for (uint16_t i = 0; i < 14; i++) CHECK(bare.leds()[i < 7 ? i : i + 6] == plain.leds()[i]);
+  plain.set_num_leds(20);
+  plain.select(StripEffect::kEffect10);
+  CHECK(off.tick(0) && plain.tick(7100));
+  for (uint16_t i = 0; i < 20; i++) CHECK(off.leds()[i] == plain.leds()[i]);
+}
+
+// The TV backlight 16-18 together with the cornice 8-13: the effect runs on the other eleven LEDs, across both zones.
+void backlight_is_a_zone() {
+  const CRGB warm(90, 42, 10);
+  Strip s, plain;
+  for (Strip *p : {&s, &plain}) {
+    p->set_colors(kRainbow);
+    p->select(StripEffect::kEffect07);
+    p->begin(20, 7, 0);
+  }
+  s.set_cornice({8, 13});
+  s.set_backlight({16, 18, warm});
+  plain.set_num_leds(11);
+  const int rest[11] = {0, 1, 2, 3, 4, 5, 6, 13, 14, 18, 19};
+  for (uint32_t t = 0; t < 6500; t += 65) {
+    CHECK(s.tick(t) && plain.tick(t));
+    for (uint16_t i = 0; i < 11; i++) CHECK(s.leds()[rest[i]] == plain.leds()[i]);
+    for (uint16_t i = 15; i < 18; i++) CHECK(s.leds()[i] == warm);
+    CHECK(s.leds()[8] == kRainbow[0]);
+  }
+  for (StripEffect e : {StripEffect::kPictureStars, StripEffect::kPicture}) {  // over the pictures too
+    s.select(e);
+    CHECK(s.tick(7000) && s.leds()[15] == warm && s.leds()[17] == warm && s.leds()[18] != warm && s.leds()[14] != warm);
+  }
+  s.set_backlight({});  // the TV is off
+  s.select(StripEffect::kEffect07);
+  plain.set_num_leds(14);
+  plain.select(StripEffect::kEffect07);
+  CHECK(s.tick(8000) && plain.tick(8000));
+  for (uint16_t i = 0; i < 14; i++) CHECK(s.leds()[i < 7 ? i : i + 6] == plain.leds()[i]);
+}
+
 }  // namespace
 
 int main() {
+  RUN(backlight_is_a_zone);
+  RUN(cornice_is_a_zone);
   RUN(fill_from_end);
   RUN(fill_edges_and_middle);
   RUN(moving_dots_and_bar);
