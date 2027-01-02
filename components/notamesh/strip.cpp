@@ -63,7 +63,8 @@ void Strip::select(StripEffect effect) {
 
 void Strip::render(uint16_t n) {
   if (static_cast<uint8_t>(effect_) < kStripNativeCount) {
-    strip_frame(effect_, step_, {colors_.data(), static_cast<uint8_t>(colors_.size()), n, reverse_, seed_}, leds_.data());
+    const uint16_t trail = frame_steps();
+    strip_frame(effect_, step_, {colors_.data(), static_cast<uint8_t>(colors_.size()), n, reverse_, seed_, trail}, leds_.data());
     return;
   }
   for (uint16_t i = 0; i < n; i++) {

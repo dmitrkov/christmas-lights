@@ -17,13 +17,15 @@ brightness, effects, demo modes, timings, palettes.
   made of single LEDs, and everything that a garland can do.
 - A fourth device, an [iDeal Led curtain](#ideal-led-curtain) of 20 x 20 LEDs, also without its controller: a gallery of moving
   patterns and pictures that the board draws itself.
+- On the star, the strip and the curtain one effect fades into the next one in 3 seconds. A switch turns this off.
 - A [New Year show](#new-year-show): a countdown of the last minute and fireworks at midnight, in step on all the boards.
 - The ported code is checked against the original byte for byte: host tests run the original 4.3 code and the port
   side by side and compare every frame.
 
 ## Hardware
 
-- ESP32-C3 Super Mini; garland data on GPIO10.
+- ESP32-C3 Super Mini; garland data on GPIO10. For the curtain we recommend an
+  [ESP32-S3 Super Mini](docs/hardware.md#curtain-on-an-esp32-s3).
 - WS2811 12 mm pixel strings, 5 V or 12 V.
 - A 3.3 V → 5 V level shifter on the data line: one AO3400A MOSFET and one 470 Ohm resistor
   ([schematic](docs/level-shifter.svg)).
@@ -46,6 +48,8 @@ The parts list with links, wiring and current calibration are in [docs/hardware.
 | `christmas-lights-strip.yaml` | iDeal Led strip: 5 V, 186 pixels, 180 of them lit, PSU 5 V / 2.1 A |
 | `strip.yaml` | shared package of the strips, on top of `garland.yaml` |
 | `christmas-lights-curtain.yaml` | iDeal Led curtain: 5 V, 400 pixels, 20 strings of 20, PSU 5 V / 3 A, measured power |
+| `christmas-lights-curtain-s3.yaml` | the same curtain on an ESP32-S3 Super Mini, recommended |
+| `s3-super-mini.yaml` | the ESP32-S3 Super Mini board |
 | `curtain.yaml` | shared package of the curtains, on top of `garland.yaml` |
 | `ideal-led.yaml` | the part that the strips and the curtains share |
 | `strip-part.yaml` | a light on a part of a string, used by the stars, the strips and the curtains |
@@ -185,6 +189,7 @@ minute, so a change made just before the power loss can be lost.
 | Star | light | on/off, brightness, effect |
 | Colors | text | 1 to 7 colors, `RRGGBB` separated by commas, for example `E60000,00AA14,FFAA28` |
 | Night light brightness | number | 1–30 %, default 5 |
+| Smooth transitions | switch | effects and colors fade into each other in 3 seconds, on by default |
 | Power-on behavior | select | Restore previous (default) / Turn on, with the last effect / Stay off |
 | Firmware version | text sensor | state |
 
@@ -229,7 +234,8 @@ modes. It also has its own effects:
 
 "Effect" and "Style" are the 20 modes of the original controller. They were recreated from a recording of its data signal. Their
 names are the same as in the `ideal_led` integration for Home Assistant. An automation that sets the effect by name needs only
-the new entity ID.
+the new entity ID. Two modes are faster than the original: "Effect 06" and "Style 03" stack 180 LEDs in 36 seconds at speed 50. The
+original needs 18 minutes.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
@@ -237,6 +243,7 @@ the new entity ID.
 | Colors | text | 1 to 7 colors, `RRGGBB` separated by commas. "Effect" takes all of them, "Style" the first two |
 | Speed | number | 0-100, for the original effects |
 | Reverse direction | switch | for the original effects |
+| Smooth transition | switch | all the effects and the colors fade into each other in 3 seconds, on by default. Between two garland effects the garland transition works |
 | Power-on behavior | select | Restore previous (default), the options of the garland, or Turn on, with the last effect |
 
 The action `set_picture` sets the picture. The strip keeps it after a power loss:
@@ -259,8 +266,9 @@ The wiring, the checks before the first start and what to do if the strip is whi
 ## iDeal Led curtain
 
 A window curtain of 20 strings with 20 LEDs each, sold with the same kind of Bluetooth controller. The ESP32 replaces the
-controller. A new picture starts in a moment, because nothing is uploaded over Bluetooth. The curtain can do everything that a
-garland can: the garland effects follow the wire, string by string. It also has its own effects:
+controller, so nothing is uploaded over Bluetooth. An ESP32-S3 starts a new picture in 0.2 to 0.3 seconds, an ESP32-C3 in 0.2 to 4
+seconds. Until then the previous effect goes on. The curtain can do everything that a garland can: the garland effects follow the
+wire, string by string. It also has its own effects:
 
 | Effect | What you see |
 | --- | --- |
@@ -309,6 +317,8 @@ The built-in animations of the original controller and the pictures of its app a
 | Speed | number | 0-100, for the original effects and the gallery. In the gallery 50 is the normal pace, 75 is twice as fast. Night pictures ignore it |
 | Picture | text sensor | what the gallery shows now |
 | Night light brightness | number | 3-30 %, default 15 |
+| Smooth transition | switch | all the effects, pictures and colors fade into each other in 3 seconds, on by default. Between two garland effects the garland transition works |
+| Board LED | switch | only on an ESP32-S3: the red LED of the board, off by default |
 | Power-on behavior | select | Restore previous (default), the options of the garland, or Turn on, with the last effect |
 
 The wiring, the first start and the measured power: [docs/hardware.md](docs/hardware.md#curtain).
@@ -329,8 +339,8 @@ The tests compare the frames of the port with a reference run of the original no
 `yaml_effects_match` checks that they stay in sync. `star_tests` checks the star: the paths of the lights, the symmetry of
 the rays and that no effect flashes. `strip_tests` compares the effects of the strip with frames from the recording of the
 original controller, and `curtain_tests` does the same for the curtain. `gallery_tests` and `curtain_night_tests` check the
-gallery and the night light of the curtain. `new_year_tests` checks the New Year show: the moment of midnight in different time
-zones, the countdown and the fireworks.
+gallery and the night light of the curtain. `fade_tests` checks the smooth transition between effects. `new_year_tests` checks the
+New Year show: the moment of midnight in different time zones, the countdown and the fireworks.
 
 ## Documents
 

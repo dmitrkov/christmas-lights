@@ -16,6 +16,8 @@ constexpr uint8_t kDotGap = 3;     // between the dots of Effect 04
 constexpr uint8_t kBreathRise = 85;   // steps from dark to full brightness: 3 of 255 each
 constexpr uint8_t kBreathCycle = 220;  // Style 09: brightens, dims, a dark pause
 constexpr uint8_t kMaxDarkPct = 42;    // Effect 01: from 0 to this many dark pixels in a frame
+constexpr uint32_t kStackSpeedup = 30;  // Effect 06 and Style 03: so many times faster than the controller
+constexpr uint32_t kStackFrameMs = 20;
 
 const CRGB kBlack(0);
 
@@ -102,6 +104,9 @@ void strip_frame(StripEffect effect, uint32_t step, const StripScene &s, CRGB *l
   const uint32_t dark_pct = hash(s.seed, step) % (kMaxDarkPct + 1);
   const uint16_t share = std::max(1, n / s.count);  // Effect 01 and 10: all colors once per strip, the remainder is the first
 
+  // The pile or a dot with a trail: it passes trail pixels in one frame, and all of them are lit.
+  const auto stacked = [&](uint16_t i) { return i < stack.height || (i >= stack.dot && i < stack.dot + s.trail); };
+
   const auto pixel = [&](uint16_t i) -> CRGB {
     const uint64_t at = static_cast<uint64_t>(step) + i;  // everything runs to the start, one pixel per step
     // The color and the place in a segment of the given length.
@@ -116,7 +121,7 @@ void strip_frame(StripEffect effect, uint32_t step, const StripScene &s, CRGB *l
         return ring % kDotGap == 0 && ring / kDotGap < s.count ? s.colors[ring / kDotGap] : kBlack;
       }
       case StripEffect::kEffect05: return bar(step, i, n, s.colors, s.count, kBlack);
-      case StripEffect::kEffect06: return i < stack.height || i == stack.dot ? s.colors[stack.color] : kBlack;
+      case StripEffect::kEffect06: return stacked(i) ? s.colors[stack.color] : kBlack;
       case StripEffect::kEffect07: return tail(color(kBlock), kBlack, at % kBlock);
       case StripEffect::kEffect08: return soft(color(kSoft), kBlack, at % kSoft);
       case StripEffect::kEffect09: {
@@ -128,7 +133,7 @@ void strip_frame(StripEffect effect, uint32_t step, const StripScene &s, CRGB *l
       case StripEffect::kEffect10: return s.colors[at % n / share % s.count];  // the ring is as long as the strip
       case StripEffect::kStyle01: return first;
       case StripEffect::kStyle02: return at % n + 1 < n / 2 ? first : second;
-      case StripEffect::kStyle03: return i < stack.height || i == stack.dot ? first : second;
+      case StripEffect::kStyle03: return stacked(i) ? first : second;
       case StripEffect::kStyle04: return tail(first, second, at % kBlock);
       case StripEffect::kStyle05: return soft(first, second, at % kSoft);
       case StripEffect::kStyle06: return at % 4 == 0 ? first : second;
@@ -145,8 +150,16 @@ void strip_frame(StripEffect effect, uint32_t step, const StripScene &s, CRGB *l
   for (uint16_t i = 0; i < n; i++) leds[mirrored ? n - 1 - i : i] = pixel(i);
 }
 
+static bool is_stacking(StripEffect effect) { return effect == StripEffect::kEffect06 || effect == StripEffect::kStyle03; }
+static uint32_t native_ms(uint8_t speed) { return 115 - std::min<uint8_t>(speed, 100); }
+
+uint32_t strip_frame_steps(StripEffect effect, uint8_t speed) {
+  return is_stacking(effect) ? kStackSpeedup * kStackFrameMs / native_ms(speed) : 1;
+}
+
 uint32_t strip_frame_ms(StripEffect effect, uint8_t speed) {
-  const uint32_t ms = 115 - std::min<uint8_t>(speed, 100);
+  if (is_stacking(effect)) return kStackFrameMs;
+  const uint32_t ms = native_ms(speed);
   // Style 10 was recorded only at speed 50: 550 ms. We assume that at other speeds it changes together with the rest.
   return effect == StripEffect::kStyle10 ? ms * 17 / 2 : ms;
 }

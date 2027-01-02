@@ -6,13 +6,14 @@
 #include <vector>
 
 #include "colors.h"
+#include "fade.h"
 #include "fl_fastled.h"
 #include "star_effects.h"
 
 namespace notamesh {
 
 constexpr uint32_t kStarFrameMs = 20;
-constexpr uint32_t kStarFadeMs = 2000;    // crossfade when the effect or the colors change
+constexpr uint32_t kStarFadeMs = kFadeMs;  // crossfade when the effect or the colors change
 constexpr uint32_t kStarDemoMs = 120000;  // time of one effect in "Demo"
 
 class Star {
@@ -23,6 +24,7 @@ class Star {
   void set_ring(StarRing ring) { ring_ = ring; }          // once, before begin()
   void select(StarEffect effect);                        // the same effect: nothing changes
   void set_colors(const std::vector<nmfl::CRGB> &colors);  // empty: the previous colors stay
+  void set_smooth(bool smooth);                          // false: no crossfade; on by default
 
   // One frame at most every kStarFrameMs. true: a frame was drawn.
   bool tick(uint32_t now_ms);
@@ -42,6 +44,7 @@ class Star {
 
   bool started_ = false;
   bool demo_ = false;
+  bool smooth_ = true;
   StarRing ring_ = StarRing::kNotches;
   StarEffect effect_ = StarEffect::kTwinkle;
   uint32_t last_frame_ms_ = 0;

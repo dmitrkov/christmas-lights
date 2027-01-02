@@ -3,6 +3,39 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.0.20] - 2027-01-02
+
+There is no public 0.0.19. The garlands do not change: their `fw_version` stays 0.0.16.
+
+### Added
+
+- **Smooth transitions** on the stars, the strip and the curtain: the last frame fades into the new effect, picture or colors in 3
+  seconds. This works between the original effects, the gallery, the night light and the garland effects. When you turn the light
+  on, it comes on at once, as before.
+- The switch for them, on by default: the new "Smooth transitions" on the stars, the existing "Smooth transition" on the strip and
+  the curtain.
+- **ESP32-S3 Super Mini for the curtain**: `christmas-lights-curtain-s3.yaml` and `s3-super-mini.yaml`. It draws heavy pictures 9 to
+  16 times faster than a C3. The switch "Board LED" controls the red LED of the board, off by default.
+- `docs/hardware.md`: the curtain on an ESP32-S3 and how to replace a C3.
+- `fade_tests` in the host tests.
+
+### Changed
+
+- "Effect 06" and "Style 03" of the strip are 30 times faster: they stack 180 LEDs in 36 seconds at speed 50, not in 18 minutes. The
+  other effects keep the pace of the original controller.
+- The crossfade between the effects of a star takes 3 seconds instead of 2.
+
+### Fixed
+
+- The curtain: a heavy picture of the gallery stuttered at the start, because the board was still drawing it. Now it starts when the
+  rest of its frames will be ready in time, and until then the previous effect goes on.
+
+### Notes
+
+- Tested on a curtain with an ESP32-S3, on a strip and on both stars.
+- When you turn on the light with a heavy picture on an ESP32-C3, the first seconds can still stutter: there is no previous effect to
+  show.
+
 ## [0.0.18] - 2027-01-01
 
 There is no public 0.0.17. The curtain is new. The garlands and the stars do not change: their `fw_version` stays 0.0.16.

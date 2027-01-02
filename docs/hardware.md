@@ -365,6 +365,49 @@ Measured power from the wall, with the PSU and the board, effect None:
 If the PSU has an efficiency of 85 %, one channel takes about 12.5 mA. White at 30 % would take about 4.6 A, but
 `max_current_ma` holds it at about 2.3 A of the 3 A that the PSU gives. A dark curtain takes 140–150 mA.
 
+### Curtain on an ESP32-S3
+
+The C3 has no FPU, so it draws the heavy pictures of the gallery slowly. The S3 is 9 to 16 times faster. We measured both boards with
+the same code at speed 85:
+
+| | ESP32-C3 | ESP32-S3 |
+| --- | --- | --- |
+| Time until `my:fireworks` is on | 2.5 s | 0.3 s |
+| Time until `my:vibes_strings.neon` is on | 3.9 s | 0.2 s |
+| Time to draw the slowest picture | 10.4 s | 0.8 s |
+
+An ESP32-C5 or C6 does not help: they have no FPU either. The tested board is an **ESP32-S3 Super Mini** with 4 MB flash and 2 MB
+PSRAM. The config is `christmas-lights-curtain-s3.yaml`. The wiring is the same, but the data goes from **GPIO13**: it is next to 5V,
+GND and 3V3.
+
+```text
+PSU 5 V (+) ──┬── curtain +
+              └── 5V (a wire of its own)
+PSU (−) ──┬── curtain −
+          └── GND
+
+3V3 ── gate of the level shifter
+13  ── AO3400A level shifter (level-shifter.svg, pull-up to 5 V) ── curtain DATA
+```
+
+- Do not use GPIO17 and GPIO18 for the data: after a boot they are half as strong, like GPIO2–5 on the C3. GPIO0, 3, 45 and 46 decide
+  how the chip boots.
+- The pads B+ and B− are for a battery. Do not connect the PSU to them.
+- The red LED next to the USB connector is the switch "Board LED", off by default. The blue one shows the battery charging. Without a
+  battery it blinks, and the firmware cannot turn it off: cover it with tape.
+
+To replace a C3 that already works:
+
+1. Turn off the PSU and wait until the curtain is dark. Keep the C3 as it is: it is your way back.
+2. Flash the S3 over USB without the curtain, as in "First start" above. The old board must be without power: both have the same name.
+3. Unplug the USB cable. Connect GND first, then 5V and 3V3, and 13 last. Turn on the PSU.
+4. Home Assistant finds a new device with the old name. Choose **Migrate**: the entities keep their names and history. "Overwrite"
+   erases them.
+5. Set the speed, the colors and the other settings again: the C3 kept them in its own memory.
+
+After an update over Wi-Fi keep the power on for at least a minute. Before that the board does not trust the new firmware: if it loses
+power, it goes back to the previous one without a message.
+
 ## Wi-Fi
 
 Some batches of the C3 Super Mini have poor Wi-Fi: the antenna is too close to the crystal. If the link is unstable

@@ -4,7 +4,7 @@
 substitutions:
   device_name: christmas-lights-star
   friendly_name: "Tree star"
-  fw_version: "0.0.16"
+  fw_version: "0.0.20"
   led_pin: GPIO10
   strip_leds: "13"
   channel_colors: RGB      # checked: red / green / blue are correct

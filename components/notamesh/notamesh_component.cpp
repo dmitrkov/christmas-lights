@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
@@ -91,6 +92,28 @@ bool NotameshComponent::play_gallery(const std::string &items, int interval_s) {
   return true;
 }
 #endif
+
+void NotameshComponent::set_smooth(bool smooth) {
+  this->fade_.set_enabled(smooth);
+  this->star_.set_smooth(smooth);
+}
+
+void NotameshComponent::source_started(Source source) {
+  // A change of the effect: ESPHome stops the old one and starts the new one at once. Otherwise the light was off or had a plain
+  // color. Turning it on without an effect gives 50 ms of a plain color (strip-part.yaml), which must not fade.
+  const bool switched = this->source_ != Source::NONE && millis() - this->source_stopped_ms_ <= 10;
+  this->previous_source_ = switched ? this->source_ : Source::NONE;
+  this->source_ = source;
+  if (!switched) {
+    this->fade_.cancel();
+    return;
+  }
+  // The engine and the star have their own transition between their effects; the gallery starts it with the first frame
+  const bool own = source == this->previous_source_ && (source == Source::ENGINE || source == Source::STAR);
+  if (!own && source != Source::GALLERY) this->fade_.arm();
+}
+
+void NotameshComponent::source_stopped() { this->source_stopped_ms_ = millis(); }
 
 void NotameshComponent::sync_clock() {
   // component.update of sntp does nothing on the ESP32, so ask the client itself.

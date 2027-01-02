@@ -22,6 +22,7 @@ class NativePlayer {
   void set_num_leds(uint16_t n) { num_leds_ = n; }  // the rest is dark
   void set_speed(uint8_t speed) { speed_ = speed; }  // 0..100
   void set_colors(const std::vector<nmfl::CRGB> &colors);  // empty: the previous colors stay
+  bool take_recolored() { return std::exchange(recolored_, false); }  // did the colors change since the last call
 
   // true: a frame was drawn.
   bool tick(uint32_t now_ms);
@@ -33,6 +34,7 @@ class NativePlayer {
 
   void restart() { restart_ = true; }  // an effect was selected: from the first frame
   virtual uint32_t frame_ms() const = 0;
+  virtual uint32_t frame_steps() const { return 1; }  // steps of the effect in one frame
   virtual void render(uint16_t n) = 0;  // the first n LEDs of leds_, n is at least 1
 
   std::vector<nmfl::CRGB> leds_;
@@ -45,6 +47,7 @@ class NativePlayer {
   uint16_t num_leds_ = UINT16_MAX;  // all
   bool started_ = false;
   bool restart_ = true;
+  bool recolored_ = false;
   uint32_t last_frame_ms_ = 0;
   std::function<void()> on_select_;
 };

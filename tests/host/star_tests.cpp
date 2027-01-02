@@ -450,6 +450,29 @@ void test_no_jumps_when_theme_changes() {
     }
 }
 
+// "Smooth transitions" is off: new colors and a new effect come at once, also in the middle of a crossfade.
+void test_without_smooth_changes_at_once() {
+  Rig a(StarEffect::kBeam, kChristmas), b(StarEffect::kWaves, kWhite);
+  a.run(5000);
+  b.run(5000);
+  a.s.set_smooth(false);
+  a.s.set_colors(kWhite);
+  a.s.select(StarEffect::kWaves);
+  a.frame();
+  b.frame();
+  CHECK(max_step(a.copy(), b.copy()) == 0);
+
+  a.s.set_smooth(true);
+  a.s.select(StarEffect::kBeam);
+  a.run(1000);
+  a.s.set_smooth(false);
+  Rig c(StarEffect::kBeam, kWhite);
+  c.run(6020);
+  a.frame();
+  c.frame();
+  CHECK(max_step(a.copy(), c.copy()) == 0);
+}
+
 void test_selecting_same_effect_changes_nothing() {
   Rig a(StarEffect::kDemo, kChristmas), b(StarEffect::kDemo, kChristmas);
   // An automation may select "Demo" again and again: the star must not start from the beginning.
@@ -538,6 +561,7 @@ void run_effect_tests() {
   RUN(test_theme_colors_are_shown_together);
   RUN(test_no_jumps_inside_effect);
   RUN(test_no_jumps_when_theme_changes);
+  RUN(test_without_smooth_changes_at_once);
   RUN(test_selecting_same_effect_changes_nothing);
   RUN(test_demo_goes_through_all_effects);
   RUN(test_starts_from_dark_and_lights_up);

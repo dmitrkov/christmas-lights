@@ -89,6 +89,87 @@ void playing() {
   CHECK(g.tick(121020) && g.item() == "my:spiral.ice");  // around
 }
 
+// The board draws a string in ms_per_column. Returns the moment when the picture came on.
+uint32_t wait_shown(Gallery &g, uint32_t ms_per_column) {
+  for (uint32_t t = 0; t < 20000; t++) {
+    if (t % ms_per_column == 0) g.work();
+    g.tick(t);
+    if (g.take_switched()) return t;
+  }
+  return UINT32_MAX;
+}
+
+// A picture that takes longer to draw than to show: a loop takes 2 and 8 s, at speed 85 it runs for 1.5 s.
+void slow_picture_waits_then_runs_evenly() {
+  for (uint32_t ms_per_column : {5u, 20u}) {
+    Gallery g;
+    g.begin(400, 0);
+    g.set_speed(85);
+    g.play("my:fireworks", 0, nullptr);
+    const uint32_t from = wait_shown(g, ms_per_column);
+    CHECK(from < 400 * ms_per_column);  // it does not wait for the whole loop
+    CHECK(shown(g, "fireworks") == 0);
+    uint32_t last = from, longest = 0, frames = 0;
+    for (uint32_t t = from + 1; t < from + 3000; t++) {
+      if (t % ms_per_column == 0) g.work();
+      if (!g.tick(t)) continue;
+      longest = std::max(longest, t - last);
+      last = t;
+      frames++;
+    }
+    CHECK(longest == 76 && frames == 39);
+  }
+}
+
+void fast_picture_starts_at_once() {
+  Gallery g;
+  g.begin(400, 0);
+  CHECK(wait_shown(g, 1) <= 25);  // "Snow": the loop is drawn in 0.4 s and runs for 4 s
+
+  // The light was just turned on and would show a plain color, so a heavy picture also starts with its first frame
+  Gallery heavy;
+  heavy.begin(400, 0);
+  heavy.set_speed(85);
+  heavy.restart(true);
+  heavy.play("my:fireworks", 0, nullptr);
+  CHECK(wait_shown(heavy, 20) <= 400);
+}
+
+void old_picture_moves_while_new_is_counted() {
+  Gallery g;
+  g.begin(400, 0);
+  CHECK(g.entering());  // nothing of its own to show yet
+  g.play("spiral.ice", 0, nullptr);
+  finish(g);
+  CHECK(g.tick(0) && g.take_switched() && !g.take_switched() && !g.entering());
+  g.play("my:fireworks", 0, nullptr);
+  CHECK(g.busy());
+  for (int i = 0; i < 10; i++) g.work();
+  CHECK(g.tick(200) && shown(g, "spiral.ice") == 1 && !g.take_switched());
+  CHECK(g.tick(400) && shown(g, "spiral.ice") == 2);
+  finish(g);
+  CHECK(g.tick(410) && g.take_switched() && shown(g, "fireworks") == 0);
+}
+
+void entering_forgets_last_picture() {
+  Gallery g;
+  g.begin(400, 0);
+  g.play("spiral.ice", 0, nullptr);
+  finish(g);
+  g.tick(0);
+  g.take_switched();
+  // Another effect was on, and HA sent a new list: the old spiral must not come back
+  g.play("my:fireworks", 0, nullptr);
+  g.restart();
+  CHECK(g.entering() && !g.tick(5000) && g.entering());
+  finish(g);
+  CHECK(g.tick(5010) && !g.entering() && shown(g, "fireworks") == 0);
+  g.take_switched();
+  // The same picture is not drawn twice
+  g.restart();
+  CHECK(!g.busy() && g.tick(9000) && g.take_switched() && shown(g, "fireworks") == 0);
+}
+
 void wrong_list_keeps_show() {
   Gallery g;
   g.begin(400, 0);
@@ -180,6 +261,10 @@ int main() {
   RUN(names);
   RUN(pace);
   RUN(playing);
+  RUN(slow_picture_waits_then_runs_evenly);
+  RUN(fast_picture_starts_at_once);
+  RUN(old_picture_moves_while_new_is_counted);
+  RUN(entering_forgets_last_picture);
   RUN(wrong_list_keeps_show);
   RUN(long_list_is_cut_between_items);
   RUN(one_item_and_zero_interval_stay);

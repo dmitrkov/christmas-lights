@@ -37,7 +37,6 @@ std::vector<Gallery::Item> Gallery::first() {
 
 void Gallery::begin(uint16_t max_leds, uint32_t now_ms) {
   leds_.assign(max_leds, CRGB(0));
-  loop_.assign(kGalleryFrames * kCurtainLeds, CRGB(0));
   frame_from_ms_ = shown_from_ms_ = now_ms;
 }
 
@@ -61,37 +60,68 @@ bool Gallery::play(const std::string &items, uint32_t interval_s, std::string *r
 
 void Gallery::switch_to(size_t index) {
   index_ = index;
-  rendered_ = 0;
-  fresh_ = true;
+  next_.item = items_[index];
+  next_.rendered = 0;  // the memory of an unfinished loop goes to the new one
+  timing_ = false;
+}
+
+void Gallery::restart(bool at_once) {
+  // No new list: the same picture, it is already drawn
+  if (!next_.item.known()) next_ = std::move(shown_);
+  shown_ = {};
+  at_once_ = at_once;
+  timing_ = false;
+}
+
+void Gallery::Loop::work() {
+  if (frames.empty()) frames.assign(kGalleryFrames * kCurtainLeds, CRGB(0));
+  const uint8_t frame = rendered / kCurtainSize, x = rendered % kCurtainSize;
+  CRGB *out = &frames[frame * kCurtainLeds + x * kCurtainSize];
+  for (uint8_t y = 0; y < kCurtainSize; y++) out[y] = gallery_pixel(*item.effect, *item.palette, frame, x, y);
+  rendered++;
 }
 
 void Gallery::work() {
-  if (!busy() || loop_.empty()) return;
-  const uint8_t frame = rendered_ / kCurtainSize, x = rendered_ % kCurtainSize;
-  const Item &item = items_[index_];
-  CRGB *out = &loop_[frame * kCurtainLeds + x * kCurtainSize];
-  for (uint8_t y = 0; y < kCurtainSize; y++) out[y] = gallery_pixel(*item.effect, *item.palette, frame, x, y);
-  rendered_++;
+  if (!started()) return;
+  if (next_.busy())
+    next_.work();
+  else if (shown_.busy())
+    shown_.work();
 }
 
-uint8_t Gallery::steps() const {
-  const Item &item = items_[index_];
-  return item.clip ? item.clip->count : kGalleryFrames;
+bool Gallery::ready(uint32_t now_ms) {
+  if (!next_.busy()) return true;
+  if (!timing_) {
+    timing_ = true;
+    counted_from_ = next_.rendered;
+    counted_from_ms_ = now_ms;
+  }
+  if (next_.rendered < kCurtainSize) return false;
+  if (at_once_) return true;
+  const uint32_t counted = next_.rendered - counted_from_;
+  if (counted == 0) return false;
+  // The rest at the measured pace plus a quarter in reserve, against the time until the last frame of the loop. The frames between
+  // are in time too: both the showing and the drawing go at an even pace.
+  const uint32_t left = kGalleryFrames * kCurtainSize - next_.rendered;
+  const uint64_t needed_ms = static_cast<uint64_t>(now_ms - counted_from_ms_) * left * 5 / (4 * counted);
+  return needed_ms <= (kGalleryFrames - 1u) * gallery_frame_ms(*next_.item.effect, speed_);
 }
+
+uint8_t Gallery::steps() const { return shown_.item.clip ? shown_.item.clip->count : kGalleryFrames; }
 
 uint16_t Gallery::step_ms() const {
-  const Item &item = items_[index_];
+  const Item &item = shown_.item;
   return item.clip ? item.clip->steps[at_].ticks * 10 : gallery_frame_ms(*item.effect, speed_);
 }
 
 bool Gallery::draw(uint8_t step) {
   CRGB grid[kCurtainLeds];
   const CRGB *from = grid;
-  if (const gallery::Clip *clip = items_[index_].clip) {
+  if (const gallery::Clip *clip = shown_.item.clip) {
     gallery::draw_clip(*clip, step, grid);
   } else {
-    if (rendered_ < (step + 1) * kCurtainSize) return false;
-    from = &loop_[step * kCurtainLeds];
+    if (shown_.rendered < (step + 1) * kCurtainSize) return false;
+    from = &shown_.frames[step * kCurtainLeds];
   }
   const uint16_t n = std::min<uint16_t>({num_leds_, static_cast<uint16_t>(leds_.size()), kCurtainLeds});
   std::copy(from, from + n, leds_.begin());
@@ -100,22 +130,27 @@ bool Gallery::draw(uint8_t step) {
 }
 
 bool Gallery::tick(uint32_t now_ms) {
-  if (fresh_) {
-    if (!draw(0)) return false;
-    fresh_ = false;
+  const bool waiting = next_.item.known();
+  if (waiting && ready(now_ms)) {
+    shown_ = std::move(next_);
+    next_ = {};
+    at_once_ = false;
+    switched_ = true;
     at_ = 0;
     frame_from_ms_ = shown_from_ms_ = now_ms;
+    draw(0);
     if (on_item_) on_item_(item());
     return true;
   }
-  if (interval_ms_ > 0 && items_.size() > 1 && now_ms - shown_from_ms_ >= interval_ms_) {
+  if (entering()) return false;
+  if (!waiting && interval_ms_ > 0 && items_.size() > 1 && now_ms - shown_from_ms_ >= interval_ms_) {
     switch_to((index_ + 1) % items_.size());
     return false;
   }
   const uint32_t period = step_ms(), passed = now_ms - frame_from_ms_;
   if (passed < period) return false;
   const uint8_t next = (at_ + 1) % steps();
-  if (!draw(next)) return false;  // the first loop: the board still draws
+  if (!draw(next)) return false;  // the board is late with this frame
   at_ = next;
   frame_from_ms_ = passed < 2 * period ? frame_from_ms_ + period : now_ms;
   return true;

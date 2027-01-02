@@ -10,6 +10,7 @@
 #include "curtain.h"
 #include "curtain_night.h"
 #include "engine.h"
+#include "fade.h"
 #include "gallery.h"
 #include "new_year.h"
 #include "night.h"
@@ -18,6 +19,9 @@
 
 namespace esphome {
 namespace notamesh_esp {
+
+// Who draws the light effect.
+enum class Source : uint8_t { NONE, ENGINE, NIGHT, STAR, NATIVE, GALLERY };
 
 class NotameshComponent : public Component {
  public:
@@ -57,6 +61,15 @@ class NotameshComponent : public Component {
   ::notamesh::CurtainNight &curtain_night() { return this->curtain_night_; }
 #endif
 
+  // Smooth transitions of the curtain, the strip and the star (see fade.h); off by default, YAML turns them on. A garland does not
+  // need them: the engine has its own.
+  void set_smooth(bool smooth);
+  ::notamesh::Fade &fade() { return this->fade_; }
+  // The light effects call these from start() and stop().
+  void source_started(Source source);
+  void source_stopped();
+  Source previous_source() const { return this->previous_source_; }  // what was on before; NONE: the light was just turned on
+
   // New Year show: while it runs, the effects draw it instead of their own frame (see new_year.h).
   ::notamesh::NewYear &new_year() { return this->new_year_; }
   void sync_clock();  // ask for the time now, not at the next planned sync; without an answer the clock just goes on
@@ -79,6 +92,10 @@ class NotameshComponent : public Component {
   ESPPreferenceObject gallery_pref_;
 #endif
   ::notamesh::NewYear new_year_;
+  ::notamesh::Fade fade_;
+  Source source_{Source::NONE};
+  Source previous_source_{Source::NONE};
+  uint32_t source_stopped_ms_{0};
   ESPPreferenceObject picture_pref_;
   bool strip_light_{false};
   bool engine_idle_{false};

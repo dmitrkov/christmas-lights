@@ -14,7 +14,9 @@ void NativePlayer::begin(uint16_t max_leds, uint16_t seed, uint32_t now_ms) {
 }
 
 void NativePlayer::set_colors(const std::vector<CRGB> &colors) {
-  if (!colors.empty()) colors_ = colors;
+  if (colors.empty() || colors == colors_) return;
+  colors_ = colors;
+  recolored_ = true;
 }
 
 bool NativePlayer::tick(uint32_t now_ms) {
@@ -28,7 +30,7 @@ bool NativePlayer::tick(uint32_t now_ms) {
   } else if (passed < period) {
     return false;
   } else {
-    step_++;
+    step_ += frame_steps();
     // A small loop delay does not add up; after a long pause there is no catching up.
     last_frame_ms_ = passed < 2 * period ? last_frame_ms_ + period : now_ms;
   }

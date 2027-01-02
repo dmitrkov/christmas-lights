@@ -22,6 +22,12 @@ esphome:
             then:
               - light.turn_on: garland  # no effect here: on_turn_on brings back the last one
 
+# Here "Smooth transition" also works between the original effects, the gallery, the night light and the garland effects.
+script:
+  - id: !extend apply_settings
+    then:
+      - lambda: 'id(garland_engine).set_smooth(id(change_on).state);'
+
 light:
   # The same light as in the garland, but on a part of the string: the source strip has the pin, the length and the current.
   - id: !extend garland

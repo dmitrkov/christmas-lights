@@ -33,6 +33,7 @@ class Strip : public NativePlayer {
 
  protected:
   uint32_t frame_ms() const override { return strip_frame_ms(effect_, speed_); }
+  uint32_t frame_steps() const override { return strip_frame_steps(effect_, speed_); }
   void render(uint16_t n) override;
 
  private:

@@ -191,6 +191,51 @@ void pace() {
   CHECK(strip_frame_ms(StripEffect::kStyle10, 50) == 552);
 }
 
+// Stacking is 30 times faster than the original: a step takes 65 / 30 ms at speed 50, a frame takes 20 ms.
+void fast_stacking() {
+  for (StripEffect e : {StripEffect::kEffect06, StripEffect::kStyle03}) {
+    CHECK(strip_frame_ms(e, 0) == 20 && strip_frame_ms(e, 100) == 20);
+    CHECK(strip_frame_steps(e, 0) == 5 && strip_frame_steps(e, 50) == 9);
+    CHECK(strip_frame_steps(e, 85) == 20 && strip_frame_steps(e, 100) == 40);
+  }
+  CHECK(strip_frame_steps(StripEffect::kEffect07, 100) == 1);
+
+  // The whole way of the dot in a frame is lit: the dash runs without gaps and does not go over the edge at the start.
+  std::vector<CRGB> leds(100);
+  StripScene scene{kRainbow.data(), 7, 100, false, 1};
+  scene.trail = 9;
+  strip_frame(StripEffect::kEffect06, 9, scene, leds.data());
+  CHECK(runs(leds.data(), 0, 100) == "000000*90 7f0000*9 000000");
+  strip_frame(StripEffect::kEffect06, 0, scene, leds.data());
+  CHECK(runs(leds.data(), 0, 100) == "000000*99 7f0000");
+
+  Strip s;
+  s.set_colors(kRainbow);
+  s.set_speed(50);
+  s.select(StripEffect::kEffect06);
+  s.begin(180, 1, 0);
+  s.tick(0);
+  uint32_t t = 20;
+  for (; t < 60000; t += 20) {
+    s.tick(t);
+    if (runs(s.leds(), 0, 170) == "7f0000*170") break;
+  }
+  CHECK(t > 30000 && t < 40000);  // 180 LEDs in half a minute, not in 18 minutes
+}
+
+// An automation changes the colors before the effect: the change must be known to make it smooth.
+void recolor_is_reported_once() {
+  Strip s;
+  s.set_colors(kRainbow);
+  s.take_recolored();
+  s.set_colors(kRainbow);
+  CHECK(!s.take_recolored());
+  s.set_colors({});
+  CHECK(!s.take_recolored());
+  s.set_colors({CRGB(0x00FF00)});
+  CHECK(s.take_recolored() && !s.take_recolored());
+}
+
 void picture_text() {
   std::string rejected;
   const auto dots = parse_picture("#FF0000*2, 00ff00:breathe,off, -*2 #0000FF:flash*3", 100, &rejected);
@@ -302,6 +347,8 @@ int main() {
   RUN(styles);
   RUN(any_length);
   RUN(pace);
+  RUN(fast_stacking);
+  RUN(recolor_is_reported_once);
   RUN(picture_text);
   RUN(theme_pictures);
   RUN(player);

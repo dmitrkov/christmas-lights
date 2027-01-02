@@ -8,11 +8,6 @@ using namespace nmfl;
 
 namespace {
 
-constexpr uint32_t kMaxFrameGapMs = 100;  // a longer loop delay slows the effect down instead of making a jump
-
-// a → b for f 0..65535.
-uint8_t mix(uint8_t a, uint8_t b, uint16_t f) { return (a * (65535u - f) + b * static_cast<uint32_t>(f) + 32767) / 65535; }
-
 CRGB paint(const StarDot &d, const std::vector<CRGB> &colors) {
   const CRGB &a = colors[d.color % colors.size()];
   const CRGB &b = colors[(d.color + 1) % colors.size()];
@@ -44,9 +39,14 @@ void Star::set_colors(const std::vector<CRGB> &colors) {
   start_fade();
 }
 
+void Star::set_smooth(bool smooth) {
+  smooth_ = smooth;
+  if (!smooth) fade_ms_ = kStarFadeMs;
+}
+
 void Star::start_fade() {
   from_ = leds_;
-  fade_ms_ = 0;
+  fade_ms_ = smooth_ ? 0 : kStarFadeMs;
 }
 
 bool Star::tick(uint32_t now_ms) {

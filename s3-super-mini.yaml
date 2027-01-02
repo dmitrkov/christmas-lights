@@ -1,0 +1,18 @@
+# An ESP32-S3 Super Mini (4 MB flash, 2 MB PSRAM) instead of the C3 from garland.yaml. Include it after the package of the curtain or
+# the strip. Set led_pin to GPIO13 in the device config: it is next to 5V, GND and 3V3. Do not use 17 and 18: after a boot they are
+# half as strong, like 2-5 on the C3 (docs/hardware.md).
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 4MB  # the devkitc-1 has 8 by default
+
+switch:
+  # The red LED next to the USB connector. GPIO48 is also the data pin of the RGB LED, which stays dark. The blue LED belongs to the
+  # battery charger, the firmware cannot turn it off.
+  - platform: gpio
+    id: board_led
+    name: "Board LED"
+    icon: mdi:led-on
+    entity_category: config
+    pin: GPIO48
+    restore_mode: RESTORE_DEFAULT_OFF

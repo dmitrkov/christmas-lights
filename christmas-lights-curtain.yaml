@@ -1,9 +1,10 @@
 # iDeal Led curtain: 5 V, 400 pixels, 20 strings of 20, all of them lit. The first string is on the left, the data goes from top to
-# bottom in every string. Wiring: docs/hardware.md, section "Curtain".
+# bottom in every string. Wiring: docs/hardware.md, section "Curtain". This is the config for an ESP32-C3; for an ESP32-S3 take
+# christmas-lights-curtain-s3.yaml, which includes this file.
 substitutions:
   device_name: christmas-lights-curtain
   friendly_name: "LED curtain"
-  fw_version: "0.0.18"
+  fw_version: "0.0.20"
   led_pin: GPIO10          # not 2-5: on the C3 they are half as strong after a boot, too weak for the AO3400A level shifter
   channel_colors: RGB      # checked: red / green / blue are correct
   # Current model of Star 14. Measured on the curtain: about 12.5 mA per channel, so with this model and this ceiling it takes at

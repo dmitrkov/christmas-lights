@@ -6,6 +6,8 @@
 #include <esp_heap_caps.h>
 
 #include <algorithm>
+#include <utility>
+#include <vector>
 
 #include "esphome/components/light/addressable_light_effect.h"
 #include "esphome/core/hal.h"
@@ -56,42 +58,99 @@ inline bool draw_new_year(NotameshComponent *parent, light::AddressableLight &it
   return true;
 }
 
+// Shared by all the effects: the New Year show on top, the smooth transition, the output of a frame. A subclass draws in draw_().
 class NotameshEffectBase : public light::AddressableLightEffect {
  public:
   explicit NotameshEffectBase(const char *name) : AddressableLightEffect(name) {}
   void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
 
+  void stop() override {
+    this->parent_->source_stopped();
+    AddressableLightEffect::stop();
+  }
+
   void apply(light::AddressableLight &it, const Color &current_color) override {
-    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
-    auto &engine = this->parent_->engine();
-    const uint32_t now = millis();
-    if (!engine.started()) engine.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
-    if (!engine.tick(now)) return;
-    const auto *leds = engine.leds();
-    const int n = std::min<int>(it.size(), engine.max_leds());
-    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
-    it.schedule_show();
+    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) {
+      this->parent_->fade().cancel();
+      return;
+    }
+    this->draw_(it, millis());
   }
 
  protected:
+  virtual void draw_(light::AddressableLight &it, uint32_t now) = 0;
+
+  // Sends a frame to the string. fresh: it is new; between new frames only the fade updates the string. raw: the levels are final,
+  // past the brightness of the light. The fade mixes what is in the buffer, so the brightness and the current limit are in it.
+  void show_(light::AddressableLight &it, const ::nmfl::CRGB *leds, int count, bool fresh, uint32_t now, bool raw = false) {
+    auto &fade = this->parent_->fade();
+    if (!fresh && !fade.due(now)) return;
+    const int n = std::min<int>(it.size(), count);
+    if (fresh && fade.armed()) {
+      std::vector<::nmfl::CRGB> shown;
+      shown.reserve(n);
+      for (int i = 0; i < n; i++) {
+        const Color c = it[i].get_raw();
+        shown.emplace_back(c.r, c.g, c.b);
+      }
+      fade.begin(std::move(shown), now);
+    }
+    for (int i = 0; i < n; i++) {
+      const Color c(leds[i].r, leds[i].g, leds[i].b);
+      if (raw)
+        it[i].set_raw(c);
+      else
+        it[i] = c;
+    }
+    if (fade.active()) {
+      fade.advance(now);
+      for (int i = 0; i < n; i++) {
+        const Color target = it[i].get_raw();
+        const auto c = fade.mix(i, ::nmfl::CRGB(target.r, target.g, target.b));
+        it[i].set_raw(Color(c.r, c.g, c.b));
+      }
+    }
+    it.schedule_show();
+  }
+
   NotameshComponent *parent_{nullptr};
   uint32_t new_year_frame_ms_{0};
 };
 
-class NotameshModeEffect : public NotameshEffectBase {
+class NotameshEngineEffect : public NotameshEffectBase {
  public:
-  explicit NotameshModeEffect(const char *name) : NotameshEffectBase(name) {}
+  explicit NotameshEngineEffect(const char *name) : NotameshEffectBase(name) {}
+  void start() override { this->parent_->source_started(Source::ENGINE); }
+
+ protected:
+  void draw_(light::AddressableLight &it, uint32_t now) override {
+    auto &engine = this->parent_->engine();
+    if (!engine.started()) engine.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
+    const bool fresh = engine.tick(now);
+    this->show_(it, engine.leds(), engine.max_leds(), fresh, now);
+  }
+};
+
+class NotameshModeEffect : public NotameshEngineEffect {
+ public:
+  explicit NotameshModeEffect(const char *name) : NotameshEngineEffect(name) {}
   void set_mode(uint8_t mode) { this->mode_ = mode; }
-  void start() override { this->parent_->engine().select_mode(this->mode_); }
+  void start() override {
+    NotameshEngineEffect::start();
+    this->parent_->engine().select_mode(this->mode_);
+  }
 
  protected:
   uint8_t mode_{0};
 };
 
-class NotameshDemoEffect : public NotameshEffectBase {
+class NotameshDemoEffect : public NotameshEngineEffect {
  public:
-  explicit NotameshDemoEffect(const char *name) : NotameshEffectBase(name) {}
-  void start() override { this->parent_->engine().start_demo(); }
+  explicit NotameshDemoEffect(const char *name) : NotameshEngineEffect(name) {}
+  void start() override {
+    NotameshEngineEffect::start();
+    this->parent_->engine().start_demo();
+  }
 };
 
 #ifdef USE_NOTAMESH_GALLERY
@@ -126,12 +185,12 @@ class GalleryWorker {
 // "Night light" does not use the notamesh engine. Its levels are final (night light brightness, rounded once), so they
 // go to the strip with set_raw, past the brightness of the light: a second 8-bit rounding would spoil the smoothness
 // at 1..5 %.
-class NotameshNightEffect : public light::AddressableLightEffect {
+class NotameshNightEffect : public NotameshEffectBase {
  public:
-  explicit NotameshNightEffect(const char *name) : AddressableLightEffect(name) {}
-  void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
+  explicit NotameshNightEffect(const char *name) : NotameshEffectBase(name) {}
 
   void start() override {
+    this->parent_->source_started(Source::NIGHT);
     this->parent_->set_engine_idle(true);
     this->restart_ = true;  // the real start is on the first frame: after a power-on restore, the settings come later
   }
@@ -140,18 +199,19 @@ class NotameshNightEffect : public light::AddressableLightEffect {
 #ifdef USE_NOTAMESH_GALLERY
     this->parent_->curtain_night().stop();
 #endif
-    AddressableLightEffect::stop();
+    NotameshEffectBase::stop();
   }
 
-  void apply(light::AddressableLight &it, const Color &current_color) override {
-    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
-    const uint32_t now = millis();
+ protected:
+  void draw_(light::AddressableLight &it, uint32_t now) override {
 #ifdef USE_NOTAMESH_GALLERY  // the curtain has its own night light
     auto &night = this->parent_->curtain_night();
     if (this->restart_) {
       night.start(it.size(), now);
-      it.all() = Color::BLACK;  // the old picture is off while the first one is drawn
-      it.schedule_show();
+      if (!this->parent_->fade().armed()) {  // no fade: the old picture goes dark until the first one is drawn
+        it.all() = Color::BLACK;
+        it.schedule_show();
+      }
       this->restart_ = false;
     }
     this->worker_.work(night);
@@ -162,79 +222,70 @@ class NotameshNightEffect : public light::AddressableLightEffect {
       this->restart_ = false;
     }
 #endif
-    if (!night.tick(now)) return;
-    const auto *leds = night.leds();
-    const int n = std::min<int>(it.size(), night.max_leds());
-    for (int i = 0; i < n; i++) it[i].set_raw(Color(leds[i].r, leds[i].g, leds[i].b));
-    it.schedule_show();
+    const bool fresh = night.tick(now);
+    this->show_(it, night.leds(), night.max_leds(), fresh, now, true);
   }
 
- protected:
-  NotameshComponent *parent_{nullptr};
 #ifdef USE_NOTAMESH_GALLERY
   GalleryWorker worker_;
 #endif
   bool restart_{false};
-  uint32_t new_year_frame_ms_{0};
 };
 
 // Star effects: the light is a light.partition of 12 points in the logical order (see star_effects.h).
-class NotameshStarEffect : public light::AddressableLightEffect {
+class NotameshStarEffect : public NotameshEffectBase {
  public:
-  explicit NotameshStarEffect(const char *name) : AddressableLightEffect(name) {}
+  explicit NotameshStarEffect(const char *name) : NotameshEffectBase(name) {}
   void set_parent(NotameshComponent *parent) {
     this->parent_ = parent;
     parent->set_star_light();
   }
   void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::StarEffect>(effect); }
 
-  void start() override { this->parent_->star().select(this->effect_); }
-
-  void apply(light::AddressableLight &it, const Color &current_color) override {
-    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
-    auto &star = this->parent_->star();
-    const uint32_t now = millis();
-    if (!star.started()) star.begin(static_cast<uint16_t>(random_uint32()), now);
-    if (!star.tick(now)) return;
-    const auto *leds = star.leds();
-    const int n = std::min<int>(it.size(), ::notamesh::kStarPixels);
-    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
-    it.schedule_show();
+  void start() override {
+    this->parent_->source_started(Source::STAR);
+    this->parent_->star().select(this->effect_);
   }
 
  protected:
-  NotameshComponent *parent_{nullptr};
+  void draw_(light::AddressableLight &it, uint32_t now) override {
+    auto &star = this->parent_->star();
+    if (!star.started()) star.begin(static_cast<uint16_t>(random_uint32()), now);
+    const bool fresh = star.tick(now);
+    this->show_(it, star.leds(), ::notamesh::kStarPixels, fresh, now);
+  }
+
   ::notamesh::StarEffect effect_{::notamesh::StarEffect::kTwinkle};
-  uint32_t new_year_frame_ms_{0};
 };
 
 // Original iDeal Led effects: shared by the strip and the curtain (see native.h). A subclass selects its effect in start().
-class NotameshNativeEffect : public light::AddressableLightEffect {
+class NotameshNativeEffect : public NotameshEffectBase {
  public:
-  explicit NotameshNativeEffect(const char *name) : AddressableLightEffect(name) {}
+  explicit NotameshNativeEffect(const char *name) : NotameshEffectBase(name) {}
 
+  void start() override {
+    this->parent_->source_started(Source::NATIVE);
+    this->parent_->set_engine_idle(true);
+    this->player().take_recolored();  // colors that changed while this effect was off need no fade
+  }
   void stop() override {
     this->parent_->set_engine_idle(false);
-    AddressableLightEffect::stop();
-  }
-
-  void apply(light::AddressableLight &it, const Color &current_color) override {
-    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
-    auto &player = this->player();
-    const uint32_t now = millis();
-    if (!player.started()) player.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
-    if (!player.tick(now)) return;
-    const auto *leds = player.leds();
-    const int n = std::min<int>(it.size(), player.max_leds());
-    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
-    it.schedule_show();
+    NotameshEffectBase::stop();
   }
 
  protected:
   virtual ::notamesh::NativePlayer &player() = 0;
 
-  NotameshComponent *parent_{nullptr};
-  uint32_t new_year_frame_ms_{0};
+  void draw_(light::AddressableLight &it, uint32_t now) override {
+    auto &player = this->player();
+    if (!player.started()) {
+      player.begin(it.size(), static_cast<uint16_t>(random_uint32()), now);
+      player.take_recolored();  // colors restored after a power-on
+    }
+    if (player.take_recolored()) this->parent_->fade().arm();  // an automation changes the colors before the effect
+    const bool fresh = player.tick(now);
+    this->show_(it, player.leds(), player.max_leds(), fresh, now);
+  }
 };
 
 // Original effects and pictures of an iDeal Led strip (see strip.h).
@@ -248,7 +299,7 @@ class NotameshStripEffect : public NotameshNativeEffect {
   void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::StripEffect>(effect); }
 
   void start() override {
-    this->parent_->set_engine_idle(true);
+    NotameshNativeEffect::start();
     this->parent_->strip().select(this->effect_);
   }
 
@@ -262,11 +313,10 @@ class NotameshStripEffect : public NotameshNativeEffect {
 class NotameshCurtainEffect : public NotameshNativeEffect {
  public:
   explicit NotameshCurtainEffect(const char *name) : NotameshNativeEffect(name) {}
-  void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
   void set_effect(uint8_t effect) { this->effect_ = static_cast<::notamesh::CurtainEffect>(effect); }
 
   void start() override {
-    this->parent_->set_engine_idle(true);
+    NotameshNativeEffect::start();
     this->parent_->curtain().select(this->effect_);
   }
 
@@ -278,37 +328,51 @@ class NotameshCurtainEffect : public NotameshNativeEffect {
 
 #ifdef USE_NOTAMESH_GALLERY
 // Gallery of a curtain, Home Assistant gives the list (see gallery.h).
-class NotameshGalleryEffect : public light::AddressableLightEffect {
+class NotameshGalleryEffect : public NotameshEffectBase {
  public:
-  explicit NotameshGalleryEffect(const char *name) : AddressableLightEffect(name) {}
-  void set_parent(NotameshComponent *parent) { this->parent_ = parent; }
+  explicit NotameshGalleryEffect(const char *name) : NotameshEffectBase(name) {}
 
   void start() override {
+    this->parent_->source_started(Source::GALLERY);
     this->parent_->set_engine_idle(true);
-    if (this->parent_->gallery().started()) this->parent_->gallery().restart();
+    this->parent_->gallery().restart(this->parent_->previous_source() == Source::NONE);
   }
   void stop() override {
     this->parent_->set_engine_idle(false);
-    AddressableLightEffect::stop();
-  }
-
-  void apply(light::AddressableLight &it, const Color &current_color) override {
-    if (draw_new_year(this->parent_, it, this->state_, &this->new_year_frame_ms_)) return;
-    auto &gallery = this->parent_->gallery();
-    const uint32_t now = millis();
-    if (!gallery.started()) gallery.begin(it.size(), now);
-    this->worker_.work(gallery);
-    if (!gallery.tick(now)) return;
-    const auto *leds = gallery.leds();
-    const int n = std::min<int>(it.size(), gallery.max_leds());
-    for (int i = 0; i < n; i++) it[i] = Color(leds[i].r, leds[i].g, leds[i].b);
-    it.schedule_show();
+    NotameshEffectBase::stop();
   }
 
  protected:
-  NotameshComponent *parent_{nullptr};
+  void draw_(light::AddressableLight &it, uint32_t now) override {
+    auto &gallery = this->parent_->gallery();
+    if (!gallery.started()) gallery.begin(it.size(), now);
+    this->worker_.work(gallery);
+    const bool entering = gallery.entering();
+    const bool fresh = gallery.tick(now);
+    if (gallery.entering()) {
+      this->draw_previous_(it, now);
+      return;
+    }
+    // A new picture fades in, except for the first one after the light was turned on
+    if (gallery.take_switched() && !(entering && this->parent_->previous_source() == Source::NONE)) this->parent_->fade().arm();
+    this->show_(it, gallery.leds(), gallery.max_leds(), fresh, now);
+  }
+
+  // Until the first picture is drawn, the effect before the gallery moves on. The night light stands still: its memory is free.
+  void draw_previous_(light::AddressableLight &it, uint32_t now) {
+    if (this->parent_->previous_source() == Source::NATIVE) {
+      auto &curtain = this->parent_->curtain();
+      const bool fresh = curtain.tick(now);
+      this->show_(it, curtain.leds(), curtain.max_leds(), fresh, now);
+    } else if (this->parent_->previous_source() == Source::ENGINE) {
+      auto &engine = this->parent_->engine();
+      if (!engine.started()) return;
+      const bool fresh = engine.tick(now);
+      this->show_(it, engine.leds(), engine.max_leds(), fresh, now);
+    }
+  }
+
   GalleryWorker worker_;
-  uint32_t new_year_frame_ms_{0};
 };
 #endif
 

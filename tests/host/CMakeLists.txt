@@ -84,6 +84,11 @@ add_executable(night_tests night_tests.cpp)
 target_link_libraries(night_tests PRIVATE notamesh_core)
 add_test(NAME night_tests COMMAND night_tests)
 
+# Smooth transition between effects.
+add_executable(fade_tests fade_tests.cpp)
+target_link_libraries(fade_tests PRIVATE notamesh_core)
+add_test(NAME fade_tests COMMAND fade_tests)
+
 # Star.
 add_executable(star_tests star_tests.cpp)
 target_link_libraries(star_tests PRIVATE notamesh_core)

@@ -1,0 +1,12 @@
+# The same iDeal Led curtain on an ESP32-S3 Super Mini: it draws heavy pictures of the gallery 9 to 16 times faster than a C3. All the
+# other values are in christmas-lights-curtain.yaml. The device name is the same too, so Home Assistant can move the entities from
+# one board to the other. Never power both boards at once. Wiring: docs/hardware.md, section "Curtain on an ESP32-S3".
+substitutions:
+  led_pin: GPIO13
+
+packages:
+  curtain_c3: !include christmas-lights-curtain.yaml
+  board: !include s3-super-mini.yaml
+
+esphome:
+  build_path: build/christmas-lights-curtain-s3  # the C3 build has the same device name

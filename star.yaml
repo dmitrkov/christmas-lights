@@ -103,6 +103,19 @@ select:
     options: ["Restore previous", "Turn on", "Stay off"]  # the index is stored: append only
     initial_option: "Restore previous"
 
+switch:
+  - platform: template
+    id: smooth
+    name: "Smooth transitions"
+    icon: mdi:transition
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: 'id(star_engine).set_smooth(true);'
+    on_turn_off:
+      - lambda: 'id(star_engine).set_smooth(false);'
+
 text:
   - platform: template
     id: star_colors

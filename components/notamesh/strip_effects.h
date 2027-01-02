@@ -48,13 +48,16 @@ struct StripScene {
   uint16_t num_leds;         // from 1
   bool reverse;
   uint32_t seed;  // sparks of Effect 01
+  uint16_t trail = 1;  // Effect 06 and Style 03: how many pixels the running dot lights; one in the original
 };
 
 // Frame of an original effect: step is the frame number since the effect was selected.
 void strip_frame(StripEffect effect, uint32_t step, const StripScene &scene, nmfl::CRGB *leds);
 
-// Frame time for a speed of 0..100.
+// Frame time for a speed of 0..100 and how many steps of the effect it takes. The pace is the one of the original controller, but
+// Effect 06 and Style 03 are 30 times faster: they would need 18 minutes to stack 180 LEDs.
 uint32_t strip_frame_ms(StripEffect effect, uint8_t speed);
+uint32_t strip_frame_steps(StripEffect effect, uint8_t speed);
 
 enum class Motion : uint8_t { kStill = 0, kBreathe = 1, kFlash = 2 };
 
